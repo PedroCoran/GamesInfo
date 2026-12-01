@@ -1,0 +1,108 @@
+﻿# -*- coding: utf-8 -*-
+"""API de calculo de progresso de conclusao."""
+
+from flask import Blueprint, request, jsonify
+from backend.database import get_connection
+
+progress_bp = Blueprint("progress", __name__)
+
+
+def _get_default_user_id():
+    conn = get_connection()
+    user = conn.execute("SELECT id FROM users LIMIT 1").fetchone()
+    conn.close()
+    return user["id"] if user else None
+
+
+@progress_bp.route("/games/<int:game_id>/progress", methods=["GET"])
+def get_progress(game_id):
+    """Calcula e retorna o progresso de conclusao de um jogo.
+
+    Formula:
+        - 50% peso para conquistas
+        - 50% peso para chefes
+        - Considera apenas categorias com itens cadastrados
+    """
+    user_id = _get_default_user_id()
+    if not user_id:
+        return jsonify({"error": "Usuario nao encontrado"}), 404
+
+    achievement_weight = request.args.get("achievement_weight", 50, type=float)
+    boss_weight = request.args.get("boss_weight", 50, type=float)
+
+    conn = get_connection()
+    game = conn.execute(
+        "SELECT id, achievement_weight, boss_weight FROM games WHERE id = ? AND user_id = ?",
+        (game_id, user_id)
+    ).fetchone()
+
+    if not game:
+        conn.close()
+        return jsonify({"error": "Jogo nao encontrado na biblioteca"}), 404
+
+    aw = game["achievement_weight"] if game["achievement_weight"] is not None else achievement_weight
+    bw = game["boss_weight"] if game["boss_weight"] is not None else boss_weight
+
+    achievements = conn.execute(
+        "SELECT COUNT(*) as total, SUM(is_completed) as completed FROM achievements WHERE game_id = ?",
+        (game_id,)
+    ).fetchone()
+
+    bosses = conn.execute(
+        "SELECT COUNT(*) as total, SUM(is_defeated) as defeated FROM bosses WHERE game_id = ?",
+        (game_id,)
+    ).fetchone()
+
+    notes = conn.execute(
+        "SELECT content FROM game_notes WHERE game_id = ?", (game_id,)
+    ).fetchone()
+
+    conn.close()
+
+    total_achievements = achievements["total"] or 0
+    completed_achievements = achievements["completed"] or 0
+    total_bosses = bosses["total"] or 0
+    defeated_bosses = bosses["defeated"] or 0
+
+    has_achievements = total_achievements > 0
+    has_bosses = total_bosses > 0
+
+    achievement_pct = (completed_achievements / total_achievements * 100) if has_achievements else 0
+    boss_pct = (defeated_bosses / total_bosses * 100) if has_bosses else 0
+
+    if has_achievements and has_bosses:
+        total_weight = aw + bw
+        if total_weight > 0:
+            overall_pct = ((achievement_pct * aw) + (boss_pct * bw)) / total_weight
+        else:
+            overall_pct = 0
+    elif has_achievements:
+        overall_pct = achievement_pct
+    elif has_bosses:
+        overall_pct = boss_pct
+    else:
+        overall_pct = None
+
+    return jsonify({
+        "game_id": game_id,
+        "overall_percentage": round(overall_pct, 2) if overall_pct is not None else None,
+        "overall_percentage_text": str(round(overall_pct, 2)) + "%" if overall_pct is not None else "Sem progresso registrado",
+        "achievements": {
+            "total": total_achievements,
+            "completed": completed_achievements,
+            "pending": total_achievements - completed_achievements,
+            "percentage": round(achievement_pct, 2) if has_achievements else None,
+        },
+        "bosses": {
+            "total": total_bosses,
+            "defeated": defeated_bosses,
+            "remaining": total_bosses - defeated_bosses,
+            "percentage": round(boss_pct, 2) if has_bosses else None,
+        },
+        "weights": {
+            "achievements": aw,
+            "bosses": bw,
+        },
+        "has_progress": has_achievements or has_bosses,
+        "notes": notes["content"] if notes else "",
+    })

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamesInfo - Jogo</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+    <header class="top-bar">
+        <div class="logo">
+            <span class="logo-icon">GI</span>
+            <span class="logo-text">GamesInfo</span>
+        </div>
+        <div class="search-container">
+            <input type="text" id="search-input" placeholder="Digite o nome do jogo aqui" autocomplete="off">
+            <div id="search-loading" class="search-loading" style="display:none;">Carregando...</div>
+            <div id="search-suggestions" class="search-suggestions"></div>
+        </div>
+        <a href="/" class="btn btn-secondary" style="margin-left:10px; padding:6px 12px; font-size:14px;">Voltar</a>
+    </header>
+
+    <div class="container game-page">
+        <div class="game-header">
+            <div class="game-cover">
+                <img id="game-cover-img" src="/static/images/placeholder.svg" alt="Capa do jogo">
+            </div>
+            <div class="game-info">
+                <h1 id="game-name" class="game-title">Jogo</h1>
+                <div class="game-meta">
+                    <span id="game-release" class="meta-item">&#128197; </span>
+                    <span id="game-developer" class="meta-item">&#128218; </span>
+                    <span id="game-publisher" class="meta-item">&#128219; </span>
+                    <span id="game-genre" class="meta-item">&#127926; </span>
+                    <span id="game-platforms" class="meta-item">&#128187; </span>
+                    <span id="game-franchise" class="meta-item">&#127938; </span>
+                </div>
+                <p id="game-description" class="game-desc"></p>
+                <div class="game-actions">
+                    <button class="btn btn-primary" onclick="refreshGameInfo()">Atualizar Informacoes</button>
+                    <button class="btn btn-danger" onclick="removeGameFromLibrary()">Remover da Biblioteca</button>
+                </div>
+                <div id="game-source-info" class="source-info"></div>
+            </div>
+        </div>
+
+        <!-- Painel de Progresso -->
+        <div class="progress-panel">
+            <h2 class="panel-title">Progresso de Conclusao</h2>
+            <div class="progress-overall">
+                <div class="progress-header">
+                    <span class="progress-label">Progresso Geral</span>
+                    <span id="progress-percent" class="progress-value">--%</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div id="progress-bar" class="progress-bar"></div>
+                </div>
+                <p id="progress-text" class="progress-note">Sem progresso registrado</p>
+            </div>
+            <div class="progress-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-ach-pct">--</div>
+                    <div class="stat-label">Conquistas</div>
+                    <div class="stat-detail" id="stat-ach-detail">0/0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-boss-pct">--</div>
+                    <div class="stat-label">Chefes</div>
+                    <div class="stat-detail" id="stat-boss-detail">0/0</div>
+                </div>
+            </div>
+        </div>
+
+    <!-- Abas -->
+    <div class="tabs-container">
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="overview">Visao Geral</button>
+            <button class="tab-btn" data-tab="achievements">Conquistas</button>
+            <button class="tab-btn" data-tab="bosses">Chefes</button>
+            <button class="tab-btn" data-tab="notes">Anotacoes</button>
+        </div>
+
+        <!-- Aba: Visao Geral -->
+        <div class="tab-content active" id="tab-overview">
+            <h3>Resumo do Jogo</h3>
+            <div id="overview-content">
+                <p>Selecione uma aba para ver detalhes.</p>
+            </div>
+        </div>
+
+        <!-- Aba: Conquistas -->
+        <div class="tab-content" id="tab-achievements">
+            <div class="achievements-header">
+                <h3>Conquistas</h3>
+                <div class="achievements-filter">
+                    <button class="filter-btn active" data-filter="all">Todas</button>
+                    <button class="filter-btn" data-filter="completed">Concluidas</button>
+                    <button class="filter-btn" data-filter="pending">Pendentes</button>
+                </div>
+                <button class="btn btn-small btn-primary" onclick="showAddAchievementForm()">+ Adicionar Conquista</button>
+            </div>
+            <div id="add-achievement-form" class="add-form" style="display:none;">
+                <input type="text" id="new-ach-name" placeholder="Nome da conquista">
+                <input type="text" id="new-ach-desc" placeholder="Descricao">
+                <input type="text" id="new-ach-icon" placeholder="URL do icone (opcional)">
+                <button class="btn btn-small btn-primary" onclick="addAchievement()">Salvar</button>
+                <button class="btn btn-small btn-secondary" onclick="hideAddAchievementForm()">Cancelar</button>
+            </div>
+            <div id="achievements-list" class="achievements-list">
+                <!-- Conquistas serao inseridas aqui -->
+            </div>
+        </div>
+
+        <!-- Aba: Chefes -->
+        <div class="tab-content" id="tab-bosses">
+            <div class="bosses-header">
+                <h3>Chefes</h3>
+                <div class="bosses-filter">
+                    <button class="filter-btn active" data-filter="all">Todos</button>
+                    <button class="filter-btn" data-filter="defeated">Derrotados</button>
+                    <button class="filter-btn" data-filter="undefeated">Nao Derrotados</button>
+                </div>
+                <button class="btn btn-small btn-primary" onclick="showAddBossForm()">+ Adicionar Chefe</button>
+            </div>
+            <div id="add-boss-form" class="add-form" style="display:none;">
+                <input type="text" id="new-boss-name" placeholder="Nome do chefe">
+                <input type="text" id="new-boss-desc" placeholder="Descricao (opcional)">
+                <input type="text" id="new-boss-image" placeholder="URL da imagem (opcional)">
+                <input type="text" id="new-boss-notes" placeholder="Observacoes pessoais (opcional)">
+                <button class="btn btn-small btn-primary" onclick="addBoss()">Salvar</button>
+                <button class="btn btn-small btn-secondary" onclick="hideAddBossForm()">Cancelar</button>
+            </div>
+            <div id="bosses-list" class="bosses-list">
+                <!-- Chefes serao inseridos aqui -->
+            </div>
+        </div>
+
+        <!-- Aba: Anotacoes -->
+        <div class="tab-content" id="tab-notes">
+            <h3>Anotacoes Pessoais</h3>
+            <textarea id="notes-content" placeholder="Suas anotacoes sobre este jogo..."></textarea>
+            <button class="btn btn-primary" onclick="saveNotes()">Salvar Anotacoes</button>
+        </div>
+    </div>
+</div>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/search.js"></script>
+    <script src="/static/js/game.js"></script>
+    <script src="/static/js/achievements.js"></script>
+    <script src="/static/js/bosses.js"></script>
+    <script src="/static/js/progress.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Inicializa pagina do jogo
+        const GAME_ID = parseInt(window.location.pathname.replace('/game/', ''));
+        document.addEventListener('DOMContentLoaded', () => {
+            initTabs();
+            loadGameData(GAME_ID);
+        });
+    </script>
+</body>
+</html>

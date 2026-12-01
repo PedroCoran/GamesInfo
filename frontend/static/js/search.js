@@ -1,0 +1,217 @@
+/** GamesInfo - Busca Inteligente
+ * Busca em tempo real com debounce, navegacao por teclado e sugestoes
+ */
+
+const Search = {
+    input: null,
+    suggestionsContainer: null,
+    loadingContainer: null,
+    debounceTimer: null,
+    currentIndex: -1,
+    items: [],
+
+    init() {
+        this.input = document.getElementById('search-input');
+        this.suggestionsContainer = document.getElementById('search-suggestions');
+        this.loadingContainer = document.getElementById('search-loading');
+
+        if (!this.input) return;
+
+        this.input.addEventListener('input', (e) => {
+            clearTimeout(this.debounceTimer);
+            const query = e.target.value.trim();
+
+            if (query.length < 2) {
+                this.hideSuggestions();
+                return;
+            }
+
+            this.showLoading();
+            this.debounceTimer = setTimeout(() => {
+                this.performSearch(query);
+            }, 300); // Debounce de 300ms
+        });
+
+        this.input.addEventListener('keydown', (e) => {
+            this.handleKeyboard(e);
+        });
+
+        // Fecha sugestoes ao clicar fora
+        document.addEventListener('click', (e) => {
+            if (!this.input.contains(e.target) && !this.suggestionsContainer.contains(e.target)) {
+                this.hideSuggestions();
+            }
+        });
+    },
+
+    async performSearch(query) {
+        try {
+            const response = await GamesAPI.search(query);
+            this.items = response.results || [];
+            this.renderSuggestions(this.items);
+            this.hideLoading();
+        } catch (error) {
+            console.error('Erro na busca:', error);
+            this.hideLoading();
+            this.showError('Erro ao buscar jogos. Verifique sua conexao.');
+        }
+    },
+
+    renderSuggestions(items) {
+        this.suggestionsContainer.innerHTML = '';
+        this.currentIndex = -1;
+
+        if (!items || items.length === 0) {
+            this.suggestionsContainer.innerHTML = 
+                <div class="suggestion-item" style="cursor:default; color: var(--text-muted);">
+                    Nenhum jogo encontrado
+                </div>
+            ;
+            this.suggestionsContainer.style.display = 'block';
+            return;
+        }
+
+        items.forEach((game, index) => {
+            const item = document.createElement('div');
+            item.className = 'suggestion-item';
+            item.dataset.index = index;
+
+            const cover = game.cover_url || '/static/images/placeholder.svg';
+            const meta = [];
+            if (game.release_date) meta.push(game.release_date);
+            if (game.franchise) meta.push(game.franchise);
+            if (game.platforms && game.platforms.length) meta.push(game.platforms.join(', '));
+
+            item.innerHTML = 
+                <img src="" class="suggestion-cover" alt="Capa de " onerror="this.src='/static/images/placeholder.svg'">
+                <div class="suggestion-info">
+                    <div class="suggestion-name"></div>
+                    <div class="suggestion-meta"></div>
+                </div>
+            ;
+
+            item.addEventListener('click', () => this.selectGame(game));
+            this.suggestionsContainer.appendChild(item);
+        });
+
+        this.suggestionsContainer.style.display = 'block';
+    },
+
+    selectGame(game) {
+        this.input.value = game.name;
+        this.hideSuggestions();
+
+        // Redireciona ou adiciona o jogo dependendo da pagina
+        if (window.location.pathname === '/' || window.location.pathname.endsWith('/index.html')) {
+            // Na pagina principal, adiciona à biblioteca
+            this.addGameToLibrary(game);
+        } else {
+            // Na pagina do jogo, apenas mostra um toast
+            showToast(Jogo selecionado: , 'info');
+        }
+    },
+
+    async addGameToLibrary(game) {
+        try {
+            const response = await LibraryAPI.addGame({
+                external_id: game.id,
+                name: game.name,
+                slug: game.slug,
+                source: game.source || 'local',
+                cover_url: game.cover_url,
+                release_date: game.release_date,
+                developer: game.developer,
+                publisher: game.publisher,
+                genre: game.genre,
+                platforms: game.platforms || [],
+                franchise: game.franchise,
+                official_site: game.official_site || '',
+                trailer_url: game.trailer_url || '',
+            });
+
+            if (response.game_id) {
+                // Busca informacoes detalhadas
+                await GamesAPI.fetchGameInfo(response.game_id, game.id, game.source || 'local');
+                showToast(${game.name} adicionado à biblioteca!, 'success');
+                // Recarrega biblioteca se estiver na view correta
+                if (typeof loadLibrary === 'function') {
+                    loadLibrary();
+                }
+            }
+        } catch (error) {
+            if (error.message.includes('ja esta na biblioteca')) {
+                showToast('Este jogo ja esta na sua biblioteca', 'warning');
+            } else {
+                showToast('Erro ao adicionar jogo', 'error');
+            }
+        }
+    },
+
+    handleKeyboard(e) {
+        if (this.items.length === 0) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            this.currentIndex = Math.min(this.currentIndex + 1, this.items.length - 1);
+            this.updateSelection();
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            this.currentIndex = Math.max(this.currentIndex - 1, -1);
+            this.updateSelection();
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (this.currentIndex >= 0) {
+                this.selectGame(this.items[this.currentIndex]);
+            }
+        } else if (e.key === 'Escape') {
+            this.hideSuggestions();
+        }
+    },
+
+    updateSelection() {
+        const items = this.suggestionsContainer.querySelectorAll('.suggestion-item');
+        items.forEach((item, index) => {
+            if (index === this.currentIndex) {
+                item.classList.add('selected');
+            } else {
+                item.classList.remove('selected');
+            }
+        });
+    },
+
+    showLoading() {
+        if (this.loadingContainer) this.loadingContainer.style.display = 'block';
+    },
+
+    hideLoading() {
+        if (this.loadingContainer) this.loadingContainer.style.display = 'none';
+    },
+
+    showSuggestions() {
+        if (this.suggestionsContainer) this.suggestionsContainer.style.display = 'block';
+    },
+
+    hideSuggestions() {
+        if (this.suggestionsContainer) this.suggestionsContainer.style.display = 'none';
+    },
+
+    showError(message) {
+        this.suggestionsContainer.innerHTML = 
+            <div class="suggestion-item" style="cursor:default; color: var(--danger);">
+                
+            </div>
+        ;
+        this.suggestionsContainer.style.display = 'block';
+    },
+
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    },
+};
+
+// Inicializa quando o DOM estiver pronto
+document.addEventListener('DOMContentLoaded', () => {
+    Search.init();
+});
