@@ -62,11 +62,8 @@ const Search = {
         this.currentIndex = -1;
 
         if (!items || items.length === 0) {
-            this.suggestionsContainer.innerHTML = 
-                <div class="suggestion-item" style="cursor:default; color: var(--text-muted);">
-                    Nenhum jogo encontrado
-                </div>
-            ;
+            this.suggestionsContainer.innerHTML =
+                '<div class="suggestion-item" style="cursor:default; color: var(--text-muted);">Nenhum jogo encontrado</div>';
             this.suggestionsContainer.style.display = 'block';
             return;
         }
@@ -82,13 +79,12 @@ const Search = {
             if (game.franchise) meta.push(game.franchise);
             if (game.platforms && game.platforms.length) meta.push(game.platforms.join(', '));
 
-            item.innerHTML = 
-                <img src="" class="suggestion-cover" alt="Capa de " onerror="this.src='/static/images/placeholder.svg'">
-                <div class="suggestion-info">
-                    <div class="suggestion-name"></div>
-                    <div class="suggestion-meta"></div>
-                </div>
-            ;
+            item.innerHTML =
+                '<img src="' + cover + '" class="suggestion-cover" alt="Capa de ' + this.escapeHtml(game.name) + '" onerror="this.src=\'/static/images/placeholder.svg\'">' +
+                '<div class="suggestion-info">' +
+                '<div class="suggestion-name">' + this.escapeHtml(game.name) + '</div>' +
+                '<div class="suggestion-meta">' + meta.join('  |  ') + '</div>' +
+                '</div>';
 
             item.addEventListener('click', () => this.selectGame(game));
             this.suggestionsContainer.appendChild(item);
@@ -102,12 +98,13 @@ const Search = {
         this.hideSuggestions();
 
         // Redireciona ou adiciona o jogo dependendo da pagina
-        if (window.location.pathname === '/' || window.location.pathname.endsWith('/index.html')) {
-            // Na pagina principal, adiciona à biblioteca
+        const path = window.location.pathname;
+        if (path === '/' || path.endsWith('/index.html')) {
+            // Na pagina principal, adiciona a biblioteca
             this.addGameToLibrary(game);
         } else {
             // Na pagina do jogo, apenas mostra um toast
-            showToast(Jogo selecionado: , 'info');
+            showToast('Jogo selecionado: ' + game.name, 'info');
         }
     },
 
@@ -132,14 +129,14 @@ const Search = {
             if (response.game_id) {
                 // Busca informacoes detalhadas
                 await GamesAPI.fetchGameInfo(response.game_id, game.id, game.source || 'local');
-                showToast(${game.name} adicionado à biblioteca!, 'success');
+                showToast(game.name + ' adicionado a biblioteca!', 'success');
                 // Recarrega biblioteca se estiver na view correta
                 if (typeof loadLibrary === 'function') {
                     loadLibrary();
                 }
             }
         } catch (error) {
-            if (error.message.includes('ja esta na biblioteca')) {
+            if (error.message && error.message.includes('ja esta na biblioteca')) {
                 showToast('Este jogo ja esta na sua biblioteca', 'warning');
             } else {
                 showToast('Erro ao adicionar jogo', 'error');
@@ -187,24 +184,16 @@ const Search = {
         if (this.loadingContainer) this.loadingContainer.style.display = 'none';
     },
 
-    showSuggestions() {
-        if (this.suggestionsContainer) this.suggestionsContainer.style.display = 'block';
-    },
-
-    hideSuggestions() {
-        if (this.suggestionsContainer) this.suggestionsContainer.style.display = 'none';
-    },
-
     showError(message) {
-        this.suggestionsContainer.innerHTML = 
-            <div class="suggestion-item" style="cursor:default; color: var(--danger);">
-                
-            </div>
-        ;
+        this.suggestionsContainer.innerHTML =
+            '<div class="suggestion-item" style="cursor:default; color: var(--danger);">' +
+            this.escapeHtml(message) +
+            '</div>';
         this.suggestionsContainer.style.display = 'block';
     },
 
     escapeHtml(text) {
+        if (!text) return '';
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;

@@ -18,7 +18,7 @@ async function apiRequest(endpoint, options = {}) {
     }
 
     try {
-        const response = await fetch(${API_BASE}, config);
+        const response = await fetch(API_BASE + endpoint, config);
         const data = await response.json();
 
         if (!response.ok) {
@@ -35,12 +35,13 @@ async function apiRequest(endpoint, options = {}) {
 // Jogos
 const GamesAPI = {
     search: (query, limit = 10) =>
-        apiRequest(/search?q=&limit=),
+        apiRequest('/search?q=' + encodeURIComponent(query) + '&limit=' + limit),
 
-    getGame: (gameId) => apiRequest(/games/),
+    getGame: (gameId) =>
+        apiRequest('/games/' + gameId),
 
     fetchGameInfo: (gameId, externalId, source = 'local') =>
-        apiRequest(/games//info, {
+        apiRequest('/games/' + gameId + '/info', {
             method: 'POST',
             body: { external_id: externalId, source },
         }),
@@ -48,35 +49,40 @@ const GamesAPI = {
 
 // Biblioteca
 const LibraryAPI = {
-    getLibrary: () => apiRequest('/library'),
-    addGame: (gameData) => apiRequest('/library', {
-        method: 'POST',
-        body: gameData,
-    }),
-    removeGame: (gameId) => apiRequest(/library/, {
-        method: 'DELETE',
-    }),
+    getLibrary: () =>
+        apiRequest('/library'),
+
+    addGame: (gameData) =>
+        apiRequest('/library', {
+            method: 'POST',
+            body: gameData,
+        }),
+
+    removeGame: (gameId) =>
+        apiRequest('/library/' + gameId, {
+            method: 'DELETE',
+        }),
 };
 
 // Conquistas
 const AchievementsAPI = {
     getAchievements: (gameId, filter = 'all') =>
-        apiRequest(/games//achievements?filter=),
+        apiRequest('/games/' + gameId + '/achievements?filter=' + filter),
 
     addAchievement: (gameId, data) =>
-        apiRequest(/games//achievements, {
+        apiRequest('/games/' + gameId + '/achievements', {
             method: 'POST',
             body: data,
         }),
 
     toggleAchievement: (achievementId, isCompleted) =>
-        apiRequest(/achievements/, {
+        apiRequest('/achievements/' + achievementId, {
             method: 'PUT',
             body: { is_completed: isCompleted ? 1 : 0 },
         }),
 
     deleteAchievement: (achievementId) =>
-        apiRequest(/achievements/, {
+        apiRequest('/achievements/' + achievementId, {
             method: 'DELETE',
         }),
 };
@@ -84,22 +90,22 @@ const AchievementsAPI = {
 // Chefes
 const BossesAPI = {
     getBosses: (gameId, filter = 'all') =>
-        apiRequest(/games//bosses?filter=),
+        apiRequest('/games/' + gameId + '/bosses?filter=' + filter),
 
     addBoss: (gameId, data) =>
-        apiRequest(/games//bosses, {
+        apiRequest('/games/' + gameId + '/bosses', {
             method: 'POST',
             body: data,
         }),
 
     toggleBoss: (bossId, isDefeated) =>
-        apiRequest(/bosses/, {
+        apiRequest('/bosses/' + bossId, {
             method: 'PUT',
             body: { is_defeated: isDefeated ? 1 : 0 },
         }),
 
     deleteBoss: (bossId) =>
-        apiRequest(/bosses/, {
+        apiRequest('/bosses/' + bossId, {
             method: 'DELETE',
         }),
 };
@@ -112,15 +118,21 @@ const ProgressAPI = {
             params.append('achievement_weight', weights.achievements);
         if (weights.bosses !== undefined)
             params.append('boss_weight', weights.bosses);
-        return apiRequest(/games//progress?);
+        return apiRequest('/games/' + gameId + '/progress?' + params.toString());
     },
+
+    saveNotes: (gameId, content) =>
+        apiRequest('/games/' + gameId + '/notes', {
+            method: 'POST',
+            body: { content },
+        }),
 };
 
 // Notificacoes
 function showToast(message, type = 'info') {
     const container = document.getElementById('toast-container') || createToastContainer();
     const toast = document.createElement('div');
-    toast.className = 	oast ;
+    toast.className = 'toast ' + type;
     toast.textContent = message;
     container.appendChild(toast);
     setTimeout(() => {

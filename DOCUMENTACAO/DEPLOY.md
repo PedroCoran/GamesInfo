@@ -295,10 +295,43 @@ Após publicar, verifique:
 | `.env` | Variáveis de ambiente (não subir no Git) |
 | `.env.production.example` | Exemplo de variáveis para produção |
 | `app.py` | Aplicação Flask com headers de segurança |
+| `test_app.py` | Suíte de testes automatizados |
+| `frontend/static/js/sw.js` | Service Worker para cache e offline |
+| `frontend/static/js/game.js` | Lógica da página individual do jogo |
 
 ---
 
-## 11. Comandos Rápidos (PythonAnywhere Bash)
+## 11. Novas Funcionalidades de Produção
+
+### Service Worker (Cache e Offline)
+
+O arquivo `sw.js` armazena em cache todos os assets estáticos (CSS, JS, imagens). Isso permite:
+
+- Carregamento mais rápido em visitas subsequentes
+- Funcionamento parcial offline (assets já visitados)
+- Menor consumo de dados
+
+O Service Worker é registrado automaticamente em `index.html` e `game.html`.
+
+### Backup Automático
+
+Ao iniciar o aplicativo em produção, a função `auto_backup()` verifica se existe um backup recente (menos de 24 horas). Se não houver, cria um automaticamente. Também há um endpoint manual:
+
+```bash
+POST /api/backup
+```
+
+### Testes Automatizados
+
+Execute antes do deploy para validar o funcionamento:
+
+```bash
+python test_app.py
+```
+
+---
+
+## 12. Comandos Rápidos (PythonAnywhere Bash)
 
 ```bash
 cd ~/GamesInfo

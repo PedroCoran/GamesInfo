@@ -38,8 +38,9 @@ def create_app(config_name=None):
 
     # Inicializa o banco de dados
     with app.app_context():
-        from backend.database import init_db
+        from backend.database import init_db, auto_backup
         init_db()
+        auto_backup()
 
     # Rotas de paginas (front-end)
     @app.route("/")

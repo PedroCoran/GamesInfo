@@ -2,7 +2,9 @@
 """API de calculo de progresso de conclusao."""
 
 from flask import Blueprint, request, jsonify
-from backend.database import get_connection
+from backend.database import get_connection, backup_db
+from datetime import datetime
+import os
 
 progress_bp = Blueprint("progress", __name__)
 
@@ -106,3 +108,45 @@ def get_progress(game_id):
         "has_progress": has_achievements or has_bosses,
         "notes": notes["content"] if notes else "",
     })
+
+
+@progress_bp.route("/games/<int:game_id>/notes", methods=["POST"])
+def save_notes(game_id):
+    """Salva anotacoes pessoais de um jogo."""
+    user_id = _get_default_user_id()
+    if not user_id:
+        return jsonify({"error": "Usuario nao encontrado"}), 404
+
+    data = request.get_json(silent=True) or {}
+    content = data.get("content", "")
+
+    conn = get_connection()
+    try:
+        conn.execute("""
+            INSERT INTO game_notes (game_id, content, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(game_id) DO UPDATE SET
+                content = excluded.content,
+                updated_at = excluded.updated_at
+        """, (game_id, content, datetime.now().isoformat()))
+        conn.commit()
+        conn.close()
+        return jsonify({"message": "Anotacoes salvas"})
+    except Exception as e:
+        conn.close()
+        return jsonify({"error": "Erro ao salvar anotacoes: " + str(e)}), 500
+
+
+@progress_bp.route("/backup", methods=["POST"])
+def create_backup():
+    """Cria um backup do banco de dados."""
+    try:
+        backup_path = backup_db()
+        filename = os.path.basename(backup_path)
+        return jsonify({
+            "message": "Backup criado com sucesso",
+            "filename": filename,
+            "path": backup_path,
+        })
+    except Exception as e:
+        return jsonify({"error": "Erro ao criar backup: " + str(e)}), 500

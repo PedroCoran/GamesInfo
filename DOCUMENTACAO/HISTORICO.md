@@ -74,3 +74,27 @@
 - 01/12/2026: Pagina individual dos jogos desenvolvida
 - 01/12/2026: Documentacao completa
 - 01/12/2026: Testes de integracao executados
+
+## Versao 1.1.0 (Polimento e Producao)
+
+### Bugs Corrigidos
+- `api.js`: Template strings quebradas em todas as URLs da API (reescrito com concatenacao valida)
+- `search.js`: Template literais invalidos e strings de toast corrompidas (reescrito)
+- `game.html`: Referencia a `game.js` inexistente (arquivo criado)
+- `main.js`: Caracteres especiais invalidos em strings de interface (reescrito em ASCII puro)
+- `saveNotes()`: Nao salvava dados (endpoint `POST /games/<id>/notes` criado)
+- `removeGame`: URL faltava o ID do jogo (corrigido para `/library/<id>`)
+- `editAchievement/editBoss`: Usavam toggle como placeholder (mensagem clara de nao implementado)
+
+### Novas Funcionalidades
+- `game.js`: Logica especifica da pagina individual do jogo separada do main.js
+- `sw.js`: Service Worker para cache de assets estaticos e funcionamento offline
+- `auto_backup()`: Backup automatico ao iniciar (se nao houver backup em 24h)
+- `POST /api/backup`: Endpoint HTTP para backup manual via navegador
+- `test_app.py`: Suíte de testes automatizados (16 cenarios)
+- Headers de seguranca: X-Content-Type-Options, X-Frame-Options, Referrer-Policy
+
+### Documentacao Atualizada
+- `DEPLOY.md`: Secao de Service Worker, backup automatico, testes e resumo de arquivos
+- `TESTES.md`: Documentacao completa de testes automatizados e manuais
+- `HISTORICO.md`: Registro da versao 1.1.0

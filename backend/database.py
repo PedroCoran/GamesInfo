@@ -166,3 +166,28 @@ def migrate_db():
 
     conn.commit()
     conn.close()
+
+
+def auto_backup():
+    """Cria backup automatico se o banco ja existe e nao ha backup recente."""
+    import glob
+    import time
+    db_dir = os.path.dirname(Config.DATABASE_PATH)
+    backups = glob.glob(os.path.join(db_dir, "gamesinfo_backup_*.db"))
+
+    # Se nao ha backups, cria um inicial
+    if not backups:
+        try:
+            backup_db()
+        except Exception:
+            pass  # Falha silenciosa - banco pode nao existir ainda
+        return
+
+    # Verifica se o backup mais recente tem menos de 24 horas
+    try:
+        latest_backup = max(backups, key=os.path.getmtime)
+        age_hours = (time.time() - os.path.getmtime(latest_backup)) / 3600
+        if age_hours > 24:
+            backup_db()
+    except Exception:
+        pass

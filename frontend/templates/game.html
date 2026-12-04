@@ -160,5 +160,13 @@
             loadGameData(GAME_ID);
         });
     </script>
+    <script>
+        // Registra Service Worker para cache e funcionamento offline
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/js/sw.js')
+                .then((reg) => console.log('SW registrado:', reg.scope))
+                .catch((err) => console.log('Erro no SW:', err));
+        }
+    </script>
 </body>
 </html>

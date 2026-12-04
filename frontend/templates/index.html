@@ -64,7 +64,7 @@
 
             <section id="view-add-game" class="view">
                 <h1 class="page-title">Adicionar Jogo</h1>
-                <p class="subtitle">Pesquise um jogo e selecione para adicionar à sua biblioteca.</p>
+                <p class="subtitle">Pesquise um jogo e selecione para adicionar a sua biblioteca.</p>
                 <div class="search-help">
                     <p>Dica: Digite o nome do jogo na barra superior para ver sugestoes em tempo real.</p>
                 </div>
@@ -98,5 +98,13 @@
     <script src="/static/js/search.js"></script>
     <script src="/static/js/library.js"></script>
     <script src="/static/js/main.js"></script>
+    <script>
+        // Registra Service Worker para cache e funcionamento offline
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/js/sw.js')
+                .then((reg) => console.log('SW registrado:', reg.scope))
+                .catch((err) => console.log('Erro no SW:', err));
+        }
+    </script>
 </body>
 </html>
