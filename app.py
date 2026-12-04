@@ -17,11 +17,13 @@ def create_app(config_name=None):
 
     CORS(app)
 
+    # Garante que o diretorio do banco exista
     db_path = app.config["DATABASE_PATH"]
     db_dir = os.path.dirname(db_path)
     if db_dir and not os.path.exists(db_dir):
         os.makedirs(db_dir)
 
+    # Registra blueprints das APIs
     from backend.api.games import games_bp
     from backend.api.library import library_bp
     from backend.api.achievements import achievements_bp
@@ -34,10 +36,12 @@ def create_app(config_name=None):
     app.register_blueprint(bosses_bp, url_prefix="/api")
     app.register_blueprint(progress_bp, url_prefix="/api")
 
+    # Inicializa o banco de dados
     with app.app_context():
         from backend.database import init_db
         init_db()
 
+    # Rotas de paginas (front-end)
     @app.route("/")
     def index():
         return send_from_directory("frontend/templates", "index.html")
@@ -50,6 +54,15 @@ def create_app(config_name=None):
     def static_files(filename):
         return send_from_directory("frontend/static", filename)
 
+    # Headers de seguranca para producao
+    @app.after_request
+    def add_security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    # Tratamento de erros global
     @app.errorhandler(404)
     def not_found(error):
         return jsonify({"error": "Recurso nao encontrado"}), 404
