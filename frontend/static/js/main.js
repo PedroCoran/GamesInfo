@@ -1,27 +1,187 @@
 /** GamesInfo - Controlador Principal
- * Navegacao entre views e inicializacao
+ * Navegacao entre views, nome do usuario, tema e inicializacao
  */
 
 let weights = { achievements: 50, bosses: 50 };
 
-function initTabs() {
-    const buttons = document.querySelectorAll('.tab-btn');
+// Navegacao entre abas
+function initNav() {
+    const buttons = document.querySelectorAll('.nav-item');
+    const searchContainer = document.getElementById('search-container');
+
     buttons.forEach(btn => {
         btn.addEventListener('click', () => {
-            const tab = btn.dataset.tab;
+            const view = btn.dataset.view;
 
             // Remove active de todos
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
 
             // Ativa selecionado
             btn.classList.add('active');
-            const target = document.getElementById('tab-' + tab);
+            const target = document.getElementById('view-' + view);
             if (target) target.classList.add('active');
+
+            // Mostra/oculta barra de pesquisa somente na aba Adicionar Jogos
+            if (searchContainer) {
+                if (view === 'add-game') {
+                    searchContainer.style.display = 'block';
+                } else {
+                    searchContainer.style.display = 'none';
+                }
+            }
+
+            // Carrega dados se for a biblioteca
+            if (view === 'library' && typeof loadLibrary === 'function') {
+                loadLibrary();
+            }
         });
     });
 }
 
+// Inicializacao da pagina principal
+function initMain() {
+    initNav();
+
+    // Verifica se o usuario ja tem nome salvo
+    checkUserName();
+
+    // Carrega o tema salvo
+    loadTheme();
+
+    // Carrega a biblioteca por default
+    if (typeof loadLibrary === 'function') {
+        loadLibrary();
+    }
+}
+
+// Nome do Usuario
+async function checkUserName() {
+    try {
+        const response = await UserAPI.getSettings();
+        const settings = response.settings || {};
+
+        if (settings.userName) {
+            updateUserDisplay(settings.userName);
+        } else {
+            showWelcomeDialog();
+        }
+    } catch (error) {
+        // Se falhar, mostra o dialog de boas-vindas
+        showWelcomeDialog();
+    }
+}
+
+function showWelcomeDialog() {
+    const overlay = document.getElementById('dialog-overlay');
+    const dialog = document.getElementById('welcome-dialog');
+    if (overlay) overlay.style.display = 'block';
+    if (dialog) dialog.style.display = 'block';
+}
+
+function confirmUserName() {
+    const input = document.getElementById('welcome-name');
+    if (!input) return;
+
+    const name = input.value.trim();
+
+    if (!name) {
+        showToast('Nome e obrigatorio', 'error');
+        return;
+    }
+
+    if (name.length > 20) {
+        showToast('Nome muito longo (maximo 20 caracteres)', 'error');
+        return;
+    }
+
+    saveUserNameDirect(name);
+}
+
+async function saveUserNameDirect(name) {
+    try {
+        await UserAPI.saveSettings({ userName: name });
+        updateUserDisplay(name);
+        hideWelcomeDialog();
+        showToast('Nome salvo com sucesso', 'success');
+    } catch (error) {
+        showToast('Erro ao salvar nome', 'error');
+    }
+}
+
+async function saveUserName() {
+    const input = document.getElementById('user-name');
+    if (!input) return;
+
+    const name = input.value.trim();
+
+    if (!name) {
+        showToast('Nome e obrigatorio', 'error');
+        return;
+    }
+
+    if (name.length > 20) {
+        showToast('Nome muito longo (maximo 20 caracteres)', 'error');
+        return;
+    }
+
+    try {
+        await UserAPI.saveSettings({ userName: name });
+        updateUserDisplay(name);
+        showToast('Nome salvo com sucesso', 'success');
+    } catch (error) {
+        showToast('Erro ao salvar nome', 'error');
+    }
+}
+
+function updateUserDisplay(name) {
+    const label = document.getElementById('user-label');
+    if (label) label.textContent = name;
+
+    const input = document.getElementById('user-name');
+    if (input) input.value = name;
+}
+
+function hideWelcomeDialog() {
+    const overlay = document.getElementById('dialog-overlay');
+    const dialog = document.getElementById('welcome-dialog');
+    if (overlay) overlay.style.display = 'none';
+    if (dialog) dialog.style.display = 'none';
+}
+
+// Tema (cor principal)
+function loadTheme() {
+    try {
+        const saved = localStorage.getItem('gamesinfo-theme');
+        if (saved) {
+            setTheme(saved, false);
+        }
+    } catch (error) {
+        // localStorage pode nao estar disponível
+    }
+}
+
+function setTheme(theme, save = true) {
+    const html = document.documentElement;
+    const radios = document.querySelectorAll('input[name="theme"]');
+
+    html.setAttribute('data-theme', theme);
+
+    // Marca o radio selecionado
+    radios.forEach(radio => {
+        radio.checked = radio.value === theme;
+    });
+
+    if (save) {
+        try {
+            localStorage.setItem('gamesinfo-theme', theme);
+        } catch (error) {
+            // Ignora se localStorage nao estiver disponível
+        }
+    }
+}
+
+// Pesos de Progresso
 function saveWeights() {
     const ach = parseInt(document.getElementById('weight-achievements').value) || 50;
     const boss = parseInt(document.getElementById('weight-bosses').value) || 50;
@@ -44,18 +204,18 @@ function saveWeights() {
 
 async function createBackup() {
     try {
-        const response = await fetch('/api/backup', { method: 'POST' });
-        const data = await response.json();
-        if (response.ok) {
-            showToast('Backup criado: ' + data.filename, 'success');
+        const response = await BackupAPI.create();
+        if (response.message) {
+            showToast('Backup criado: ' + response.filename, 'success');
         } else {
-            showToast('Erro ao criar backup: ' + (data.error || 'desconhecido'), 'error');
+            showToast('Erro ao criar backup: ' + (response.error || 'desconhecido'), 'error');
         }
     } catch (error) {
         showToast('Backup nao disponivel nesta versao', 'info');
     }
 }
 
+// Funcoes globais para conquistas e chefes (chamadas pelo HTML)
 function showAddAchievementForm() {
     const form = document.getElementById('add-achievement-form');
     if (form) form.style.display = 'flex';
@@ -76,7 +236,6 @@ async function addAchievement() {
     const desc = descInput ? descInput.value.trim() : '';
     const icon = iconInput ? iconInput.value.trim() : '';
 
-    // Descobre o gameId da URL ou do contexto global
     const path = window.location.pathname;
     const match = path.match(/^\/game\/(\d+)$/);
     if (!match) {
@@ -155,9 +314,13 @@ async function addBoss() {
 }
 
 // Exporta para uso global
-window.initTabs = initTabs;
+window.initMain = initMain;
+window.setTheme = setTheme;
 window.saveWeights = saveWeights;
 window.createBackup = createBackup;
+window.saveUserName = saveUserName;
+window.checkUserName = checkUserName;
+window.loadTheme = loadTheme;
 window.showAddAchievementForm = showAddAchievementForm;
 window.hideAddAchievementForm = hideAddAchievementForm;
 window.addAchievement = addAchievement;

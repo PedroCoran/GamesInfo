@@ -128,6 +128,26 @@ const ProgressAPI = {
         }),
 };
 
+// Usuario (nome e tema)
+const UserAPI = {
+    getSettings: () =>
+        apiRequest('/user/settings'),
+
+    saveSettings: (data) =>
+        apiRequest('/user/settings', {
+            method: 'POST',
+            body: data,
+        }),
+};
+
+// Backup
+const BackupAPI = {
+    create: () =>
+        apiRequest('/backup', {
+            method: 'POST',
+        }),
+};
+
 // Notificacoes
 function showToast(message, type = 'info') {
     const container = document.getElementById('toast-container') || createToastContainer();

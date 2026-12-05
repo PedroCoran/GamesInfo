@@ -99,7 +99,7 @@ O GamesInfo é uma plataforma web desktop para organização do progresso pessoa
 - Funciona em navegadores desktop antigos
 
 ### ✅ Documentação (completa)
-Toda a documentação obrigatória está na pasta DOCUMENTACAO/:
+Toda a documentação obrigatória está na pasta docs/:
 - ARQUITETURA.md
 - BANCO_DE_DADOS.md
 - PESQUISA_DE_JOGOS.md

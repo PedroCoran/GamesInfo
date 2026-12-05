@@ -36,7 +36,7 @@
 - `frontend/static/js/progress.js` - UI de progresso
 - `frontend/static/images/placeholder.svg` - Imagem placeholder
 
-### Documentacao (DOCUMENTACAO/)
+### Documentacao (docs/)
 - `ARQUITETURA.md`
 - `BANCO_DE_DADOS.md`
 - `PESQUISA_DE_JOGOS.md`
@@ -98,3 +98,52 @@
 - `DEPLOY.md`: Secao de Service Worker, backup automatico, testes e resumo de arquivos
 - `TESTES.md`: Documentacao completa de testes automatizados e manuais
 - `HISTORICO.md`: Registro da versao 1.1.0
+
+## Versao 1.2.0 (Atualizacao de Interface, Funcionalidades e Organizacao)
+
+### Mudancas de Organizacao
+- Pasta `DOCUMENTACAO/` renomeada para `docs/`
+- Todas as referencias ao caminho antigo atualizadas no codigo e documentacao
+- README.md reescrito e atualizado
+
+### Bugs Corrigidos
+- `api.js`: Endpoints de usuario (GET/POST /api/user/settings) adicionados
+- `search.js`: Barra de pesquisa movida exclusivamente para a aba Adicionar Jogos
+- `main.js`: Logica de navegacao entre views reescrita; suporte a nome do usuario e tema
+- `index.html`: Pesquisa removida da barra superior; adicionada somente na aba Adicionar Jogos
+- `game.html`: Pesquisa removida da barra superior; inicializacao de usuario e tema adicionada
+- `backend/database.py`: Migracao `migrate_user_settings()` adicionada (colunas user_name e theme)
+- `backend/api/progress.py`: Endpoints GET/POST /api/user/settings adicionados
+- `backend/app.py`: Chamada a migrate_user_settings() na inicializacao
+
+### Novas Funcionalidades
+- Nome do usuario: solicitado no primeiro acesso, salvo e exibido no canto superior direito
+- Tema do site: tres opcoes (Preto, Branco, Cinza) salvas no localStorage
+- Navegacao principal: area maior, espacamento melhorado, destaque claro da aba selecionada
+- Barra de pesquisa: exibida exclusivamente na aba Adicionar Jogos
+- Simbolo/logo do GamesInfo: criacao de logo.svg e favicon.svg com referencias visuais originais
+- Decoracoes de Natal leves: fita vermelha e flocos de neve no rodapé (CSS puro, sem canvas)
+- Service Worker ja existente mantido para cache e offline
+
+### Mudancas na Interface
+- Remocao de emojis e icones decorativos da navegacao e botoes
+- Textos claros em todos os botoes e opcoes
+- Tipografia consistente e hierarquia visual melhorada
+- Espacamentos e margens ajustados
+- Variaveis CSS para suporte a 3 temas (preto, branco, cinza)
+- Cartoes de jogo com design mais limpo e natural
+
+### Analise de Referencias (Steam e Epic Games Store)
+- Analisada organizacao de biblioteca em grade (mantida)
+- Analisada apresentacao de biblioteca (filtros por progresso nao implementados por simplicidade)
+- Analisada pagina individual de jogo (ja implementada)
+- Decisao: manter design atual focado em acompanhamento pessoal, nao transformar em loja
+
+### Testes Executados
+- `test_app.py`: 21 testes passando, 0 falhando
+- Testes de usuario (nome e tema): 5 cenarios passando
+- Testes de navegacao entre abas: verificados manualmente
+- Testes de persistencia: nome e tema salvos no banco/localStorage
+
+### Alteracoes no GitHub
+- Commit realizado e enviado para https://github.com/PedroCoran/GamesInfo.git

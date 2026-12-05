@@ -17,25 +17,25 @@ O GamesInfo e uma plataforma desktop para organizar o progresso pessoal em jogos
 
 ```
 GamesInfo/
-+-- app.py                  # Aplicacao Flask principal
-+-- config.py               # Configuracoes
-+-- run.py                  # Ponto de entrada
-+-- requirements.txt        # Dependencias Python
-+-- .env.example            # Exemplo de variaveis de ambiente
-+-- backend/
-�   +-- database.py         # Gerenciamento SQLite
-�   +-- api/                # Rotas da API
-�   +-- services/           # Servicos de negocios
-�   +-- utils/              # Utilitarios
-+-- database/               # Banco de dados SQLite
-+-- frontend/
-�   +-- static/
-�   �   +-- css/            # Estilos
-�   �   +-- js/             # JavaScript
-�   �   +-- images/         # Imagens
-�   +-- templates/          # Templates HTML
-+-- migrations/             # Migracoes de banco
-+-- DOCUMENTACAO/           # Documentacao completa
+├── app.py                  # Aplicacao Flask principal
+├── config.py               # Configuracoes
+├── run.py                  # Ponto de entrada
+├── requirements.txt        # Dependencias Python
+├── .env.example            # Exemplo de variaveis de ambiente
+├── backend/
+│   ├── database.py         # Gerenciamento SQLite
+│   ├── api/                # Rotas da API
+│   ├── services/           # Servicos de negocios
+│   └── utils/              # Utilitarios
+├── database/               # Banco de dados SQLite
+├── frontend/
+│   ├── static/
+│   │   ├── css/            # Estilos
+│   │   ├── js/             # JavaScript
+│   │   └── images/         # Imagens
+│   └── templates/          # Templates HTML
+├── migrations/             # Migracoes de banco
+└── docs/                   # Documentacao completa
 ```
 
 ## Instalacao
@@ -65,11 +65,14 @@ GamesInfo/
 - Calculo de progresso de conclusao (50% conquistas, 50% chefes)
 - Pagina individual de cada jogo
 - Backup do banco de dados
-- Tema preto otimizado para hardware limitado
+- Tema preto, branco ou cinza
+- Pesquisa somente na aba Adicionar Jogos
+- Nome personalizado do usuario
+- Decoracoes discretas de Natal
 
 ## Documentacao
 
-Veja a pasta `DOCUMENTACAO/` para documentacao completa sobre arquitetura, banco de dados, pesquisa, funcionalidades, design, testes, instalacao e historico.
+Veja a pasta `docs/` para documentacao completa sobre arquitetura, banco de dados, pesquisa, funcionalidades, design, testes, instalacao e historico.
 
 ## Licenca
 

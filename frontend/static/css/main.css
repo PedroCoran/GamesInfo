@@ -1,8 +1,10 @@
 /* GamesInfo - CSS Principal
-   Tema preto, otimizado para hardware limitado
-   Sem animacoes pesadas, foco em desempenho */
+   Design natural e profissional, otimizado para hardware limitado
+   Tema escuro por padrão com suporte a 3 cores principais
+   Sem animacoes pesadas, sem excesso de sombras ou gradientes */
 
 :root {
+    /* Tema Preto (padrao) */
     --bg-main: #0a0a0a;
     --bg-panel: #141414;
     --bg-card: #1a1a1a;
@@ -22,6 +24,42 @@
     --radius: 6px;
 }
 
+/* Tema Branco */
+[data-theme="white"] {
+    --bg-main: #f5f5f5;
+    --bg-panel: #e0e0e0;
+    --bg-card: #ffffff;
+    --bg-hover: #d0d0d0;
+    --text-main: #1a1a1a;
+    --text-secondary: #4a4a4a;
+    --text-muted: #7a7a7a;
+    --accent: #0066cc;
+    --accent-hover: #004999;
+    --success: #2e7d32;
+    --danger: #c62828;
+    --warning: #f57c00;
+    --border: #bdbdbd;
+    --progress-bg: #e0e0e0;
+}
+
+/* Tema Cinza */
+[data-theme="gray"] {
+    --bg-main: #3a3a3a;
+    --bg-panel: #2a2a2a;
+    --bg-card: #333333;
+    --bg-hover: #404040;
+    --text-main: #e0e0e0;
+    --text-secondary: #b0b0b0;
+    --text-muted: #808080;
+    --accent: #00d9ff;
+    --accent-hover: #00b8e6;
+    --success: #00ff88;
+    --danger: #ff4444;
+    --warning: #ffaa00;
+    --border: #4a4a4a;
+    --progress-bg: #404040;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -37,8 +75,9 @@ body {
     color: var(--text-main);
     font-family: var(--font-family);
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.6;
     overflow-x: hidden;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 a {
@@ -61,48 +100,249 @@ a:hover {
     position: sticky;
     top: 0;
     z-index: 100;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .logo {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-weight: bold;
-    font-size: 20px;
-    color: var(--text-main);
+    flex-shrink: 0;
 }
 
-.logo-icon {
-    background: var(--accent);
-    color: #000;
+.logo-img {
     width: 32px;
     height: 32px;
-    border-radius: var(--radius);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
+    display: block;
 }
 
 .logo-text {
+    font-weight: bold;
+    font-size: 20px;
+    color: var(--text-main);
     letter-spacing: -0.5px;
+    transition: color 0.3s ease;
+}
+
+.user-info {
+    color: var(--text-secondary);
+    font-size: 14px;
+    transition: color 0.3s ease;
+}
+
+.user-label {
+    font-weight: 500;
+}
+
+/* Barra de Navegacao Principal */
+.main-nav {
+    background-color: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.nav-menu {
+    list-style: none;
+    display: flex;
+    gap: 4px;
+}
+
+.nav-item {
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all var(--transition);
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 15px;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+}
+
+.nav-item:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-main);
+}
+
+.nav-item.active {
+    background-color: var(--bg-card);
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+/* Conteudo Principal */
+.container {
+    display: flex;
+    max-width: 100%;
+    padding: 24px;
+    gap: 24px;
+}
+
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.view {
+    display: none;
+}
+
+.view.active {
+    display: block;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.page-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-main);
+    margin: 0;
+}
+
+.subtitle {
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+    font-size: 14px;
+}
+
+/* Biblioteca */
+.library-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.library-count {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+}
+
+.empty-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 20px;
+    display: block;
+    opacity: 0.4;
+}
+
+.empty-state h3 {
+    color: var(--text-main);
+    margin-bottom: 8px;
+    font-size: 18px;
+}
+
+.empty-state p {
+    margin-bottom: 4px;
+}
+
+.library-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.game-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: transform var(--transition), border-color var(--transition);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+}
+
+.game-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+}
+
+.game-card-thumb {
+    width: 100%;
+    height: 160px;
+    background-color: var(--bg-panel);
+    overflow: hidden;
+}
+
+.game-card-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.game-card-info {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.game-card-name {
+    font-weight: 600;
+    color: var(--text-main);
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.game-card-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.game-card-progress {
+    margin-top: auto;
+}
+
+.progress-mini {
+    width: 100%;
+    height: 6px;
+    background-color: var(--progress-bg);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-mini-fill {
+    height: 100%;
+    background-color: var(--accent);
+    width: 0%;
+    transition: width 0.3s ease;
+}
+
+/* Sessao de Pesquisa (somente na aba Adicionar Jogos) */
+.search-section {
+    margin-bottom: 24px;
 }
 
 .search-container {
     position: relative;
-    flex: 1;
-    max-width: 400px;
-    margin: 0 30px;
+    max-width: 500px;
+    width: 100%;
 }
 
 #search-input {
     width: 100%;
-    padding: 10px 14px;
+    padding: 12px 16px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background-color: var(--bg-main);
     color: var(--text-main);
-    font-size: 14px;
+    font-size: 15px;
     transition: border-color var(--transition);
 }
 
@@ -117,7 +357,7 @@ a:hover {
 
 .search-loading {
     position: absolute;
-    right: 10px;
+    right: 12px;
     top: 50%;
     transform: translateY(-50%);
     font-size: 12px;
@@ -139,13 +379,14 @@ a:hover {
     z-index: 1000;
     box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     display: none;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .suggestion-item {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px;
+    padding: 14px;
     cursor: pointer;
     border-bottom: 1px solid var(--border);
     transition: background var(--transition);
@@ -187,189 +428,10 @@ a:hover {
     margin-top: 2px;
 }
 
-.user-info {
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
-/* Container */
-.container {
-    display: flex;
-    max-width: 100%;
-    padding: 24px;
-    gap: 24px;
-}
-
-/* Sidebar */
-.sidebar {
-    width: 240px;
-    flex-shrink: 0;
-}
-
-.nav-menu {
-    list-style: none;
-}
-
-.nav-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: var(--radius);
-    cursor: pointer;
-    transition: background var(--transition);
-    color: var(--text-secondary);
-    margin-bottom: 6px;
-}
-
-.nav-item:hover {
-    background-color: var(--bg-hover);
-    color: var(--text-main);
-}
-
-.nav-item.active {
-    background-color: var(--bg-hover);
-    color: var(--accent);
-    border-left: 3px solid var(--accent);
-}
-
-.nav-icon {
-    font-size: 18px;
-}
-
-.nav-text {
-    font-size: 14px;
-    font-weight: 500;
-}
-
-/* Conteudo Principal */
-.main-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-}
-
-.view {
-    display: none;
-}
-
-.view.active {
-    display: block;
-}
-
-.page-title {
-    font-size: 24px;
-    font-weight: 600;
-    margin-bottom: 8px;
-    color: var(--text-main);
-}
-
-.subtitle {
-    color: var(--text-secondary);
-    margin-bottom: 24px;
-    font-size: 14px;
-}
-
-/* Biblioteca */
-.library-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.library-count {
-    color: var(--text-secondary);
-    font-size: 14px;
-}
-
-.empty-state {
-    text-align: center;
-    padding: 60px 20px;
+.search-help {
     color: var(--text-muted);
-}
-
-.empty-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
-    display: block;
-}
-
-.empty-state h3 {
-    color: var(--text-main);
-    margin-bottom: 8px;
-}
-
-.library-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 16px;
-}
-
-.game-card {
-    background-color: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    transition: transform var(--transition), border-color var(--transition);
-    cursor: pointer;
-}
-
-.game-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--accent);
-}
-
-.game-card-thumb {
-    width: 100%;
-    height: 160px;
-    background-color: var(--bg-panel);
-    overflow: hidden;
-}
-
-.game-card-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.game-card-info {
-    padding: 16px;
-}
-
-.game-card-name {
-    font-weight: 600;
-    color: var(--text-main);
-    font-size: 15px;
-    margin-bottom: 6px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.game-card-meta {
-    font-size: 12px;
-    color: var(--text-secondary);
-    margin-bottom: 4px;
-}
-
-.game-card-progress {
-    margin-top: 10px;
-}
-
-.progress-mini {
-    width: 100%;
-    height: 6px;
-    background-color: var(--progress-bg);
-    border-radius: 3px;
-    overflow: hidden;
-}
-
-.progress-mini-fill {
-    height: 100%;
-    background-color: var(--accent);
-    width: 0%;
-    transition: width 0.3s ease;
+    font-size: 13px;
+    margin-top: 8px;
 }
 
 /* Botoes */
@@ -380,7 +442,7 @@ a:hover {
     padding: 10px 16px;
     border: none;
     border-radius: var(--radius);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     cursor: pointer;
     transition: background var(--transition), opacity var(--transition);
@@ -422,16 +484,17 @@ a:hover {
 
 .btn-small {
     padding: 6px 12px;
-    font-size: 12px;
+    font-size: 13px;
 }
 
-/* Cards */
+/* Cards de configuracoes */
 .settings-card {
     background-color: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 20px;
     margin-bottom: 20px;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .settings-card h3 {
@@ -440,25 +503,79 @@ a:hover {
     font-size: 16px;
 }
 
-.setting-row {
+.settings-card p {
+    color: var(--text-secondary);
+    font-size: 13px;
     margin-bottom: 16px;
 }
 
+.setting-row {
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 .setting-row label {
-    display: block;
     color: var(--text-secondary);
     font-size: 13px;
-    margin-bottom: 6px;
+    min-width: 140px;
 }
 
 .setting-row input[type="number"] {
-    width: 100%;
+    width: 80px;
     padding: 8px 12px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background-color: var(--bg-main);
     color: var(--text-main);
     font-size: 13px;
+}
+
+.setting-row input[type="text"] {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    font-size: 13px;
+}
+
+/* Opcoes de tema */
+.theme-options {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+}
+
+.theme-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-main);
+}
+
+.theme-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: inline-block;
+}
+
+.theme-color.color-black {
+    background-color: #0a0a0a;
+}
+
+.theme-color.color-white {
+    background-color: #ffffff;
+}
+
+.theme-color.color-gray {
+    background-color: #3a3a3a;
 }
 
 /* Pagina do Jogo */
@@ -476,6 +593,7 @@ a:hover {
     border-radius: var(--radius);
     padding: 24px;
     margin-bottom: 24px;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .game-cover {
@@ -531,6 +649,7 @@ a:hover {
     margin-top: 16px;
     border-top: 1px solid var(--border);
     padding-top: 10px;
+    font-style: italic;
 }
 
 /* Painel de Progresso */
@@ -540,6 +659,7 @@ a:hover {
     border-radius: var(--radius);
     padding: 24px;
     margin-bottom: 24px;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .panel-title {
@@ -603,6 +723,7 @@ a:hover {
     border-radius: var(--radius);
     padding: 16px;
     text-align: center;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .stat-value {
@@ -629,6 +750,7 @@ a:hover {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .tabs {
@@ -643,7 +765,7 @@ a:hover {
     background: none;
     border: none;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     cursor: pointer;
     transition: color var(--transition), background var(--transition);
@@ -705,7 +827,7 @@ a:hover {
     background: none;
     border-radius: var(--radius);
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
     transition: all var(--transition);
 }
@@ -868,4 +990,91 @@ a:hover {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* Dialog de boas-vindas */
+.dialog-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    z-index: 1000;
+    display: none;
+}
+
+.dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    z-index: 1001;
+    width: 400px;
+    max-width: 90%;
+    display: none;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.dialog h2 {
+    margin-top: 0;
+    margin-bottom: 16px;
+    color: var(--text-main);
+    font-size: 20px;
+}
+
+.dialog p {
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+}
+
+.dialog input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+.dialog .btn {
+    width: 100%;
+}
+
+/* Decoracoes de Natal - leves e discretas */
+.christmas-decor {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 100;
+}
+
+.christmas-flake {
+    position: absolute;
+    bottom: -10px;
+    width: 4px;
+    height: 4px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    opacity: 0.7;
+}
+
+.christmas-ribbon {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background-color: var(--danger);
+    opacity: 0.8;
 }

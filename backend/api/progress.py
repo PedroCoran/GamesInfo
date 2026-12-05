@@ -150,3 +150,73 @@ def create_backup():
         })
     except Exception as e:
         return jsonify({"error": "Erro ao criar backup: " + str(e)}), 500
+
+
+@progress_bp.route("/user/settings", methods=["GET"])
+def get_user_settings():
+    """Retorna as configuracoes do usuario (nome e tema)."""
+    user_id = _get_default_user_id()
+    if not user_id:
+        return jsonify({"error": "Usuario nao encontrado"}), 404
+
+    conn = get_connection()
+    try:
+        user = conn.execute(
+            "SELECT user_name, theme FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchone()
+        conn.close()
+
+        if not user:
+            return jsonify({"error": "Usuario nao encontrado"}), 404
+
+        return jsonify({
+            "userName": user["user_name"],
+            "theme": user["theme"] or "black",
+        })
+    except Exception as e:
+        conn.close()
+        return jsonify({"error": "Erro ao obter configuracoes: " + str(e)}), 500
+
+
+@progress_bp.route("/user/settings", methods=["POST"])
+def save_user_settings():
+    """Salva as configuracoes do usuario (nome e tema)."""
+    user_id = _get_default_user_id()
+    if not user_id:
+        return jsonify({"error": "Usuario nao encontrado"}), 404
+
+    data = request.get_json(silent=True) or {}
+    user_name = data.get("userName")
+    theme = data.get("theme")
+
+    conn = get_connection()
+    try:
+        # Atualiza apenas os campos fornecidos
+        updates = []
+        params = []
+
+        if user_name is not None:
+            updates.append("user_name = ?")
+            params.append(user_name.strip())
+
+        if theme is not None:
+            updates.append("theme = ?")
+            params.append(theme)
+
+        if not updates:
+            return jsonify({"error": "Nenhum campo para atualizar"}), 400
+
+        params.append(user_id)
+
+        conn.execute(
+            "UPDATE users SET " + ", ".join(updates) + " WHERE id = ?",
+            params
+        )
+        conn.commit()
+        conn.close()
+
+        return jsonify({"message": "Configuracoes salvas"})
+    except Exception as e:
+        conn.close()
+        return jsonify({"error": "Erro ao salvar configuracoes: " + str(e)}), 500

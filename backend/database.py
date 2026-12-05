@@ -191,3 +191,20 @@ def auto_backup():
             backup_db()
     except Exception:
         pass
+
+
+def migrate_user_settings():
+    """Adiciona colunas de configuracao de usuario se necessario."""
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    # Verifica se a coluna user_name existe na tabela users
+    columns = [row[1] for row in cursor.execute("PRAGMA table_info(users)").fetchall()]
+    if "user_name" not in columns:
+        cursor.execute("ALTER TABLE users ADD COLUMN user_name TEXT")
+
+    if "theme" not in columns:
+        cursor.execute("ALTER TABLE users ADD COLUMN theme TEXT DEFAULT 'black'")
+
+    conn.commit()
+    conn.close()

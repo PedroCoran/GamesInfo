@@ -70,4 +70,4 @@ Saida esperada (exemplo):
 
 ## 5. Como Reportar Bugs
 
-Use o arquivo `DOCUMENTACAO/HISTORICO.md` para acompanhar alterações e versões.
+Use o arquivo `docs/HISTORICO.md` para acompanhar alterações e versões.
