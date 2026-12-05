@@ -16,7 +16,7 @@
         </div>
         <a href="/" class="btn btn-secondary">Voltar</a>
         <div class="user-info">
-            <span class="user-label" id="user-label">Usuario</span>
+            <span class="user-label" id="user-label">Visitante</span>
         </div>
     </header>
 
@@ -154,11 +154,12 @@
     <script>
         const GAME_ID = parseInt(window.location.pathname.replace('/game/', ''));
         document.addEventListener('DOMContentLoaded', () => {
-            // Carrega nome do usuario e tema
-            checkUserName();
-            loadTheme();
-            initTabs();
-            loadGameData(GAME_ID);
+            // Verifica autenticacao antes de carregar dados
+            checkAuth().then(() => {
+                if (isAuthenticated) {
+                    loadGameData(GAME_ID);
+                }
+            });
         });
     </script>
     <script>

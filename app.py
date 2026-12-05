@@ -2,9 +2,10 @@
 """Aplicacao principal do GamesInfo - Flask."""
 
 import os
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, send_from_directory, session, request
 from flask_cors import CORS
 from config import config_by_name
+from datetime import timedelta
 
 
 def create_app(config_name=None):
@@ -15,7 +16,14 @@ def create_app(config_name=None):
     app = Flask(__name__, static_folder="frontend/static", template_folder="frontend/templates")
     app.config.from_object(config_by_name.get(config_name, config_by_name["default"]))
 
-    CORS(app)
+    # Configuracao de sessao para autenticacao
+    app.secret_key = app.config.get("SECRET_KEY", "dev-secret-key-change-in-production")
+    app.config["SESSION_TYPE"] = "filesystem"
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+    CORS(app, supports_credentials=True)
 
     # Garante que o diretorio do banco exista
     db_path = app.config["DATABASE_PATH"]
@@ -42,6 +50,24 @@ def create_app(config_name=None):
         init_db()
         migrate_user_settings()
         auto_backup()
+
+    # Middleware: exige autenticacao para rotas da API (exceto auth, search e jogos publicos)
+    @app.before_request
+    def require_auth_middleware():
+        if request.path.startswith("/api/"):
+            # Rotas que nao requerem autenticacao
+            public_routes = [
+                "/api/auth/register",
+                "/api/auth/login",
+                "/api/auth/me",
+                "/api/search",
+            ]
+            if request.path in public_routes or request.path.startswith("/api/search"):
+                return None
+
+            user_id = session.get("user_id")
+            if not user_id:
+                return jsonify({"error": "Autenticacao requerida"}), 401
 
     # Rotas de paginas (front-end)
     @app.route("/")

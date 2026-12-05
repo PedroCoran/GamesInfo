@@ -21,6 +21,7 @@ const achievementsUI = {
     },
 
     async loadAchievements(gameId) {
+        if (!window.isAuthenticated) return;
         if (!this.container) return;
         this.container.innerHTML = '<div style="color:var(--text-muted); padding:20px; text-align:center;">Carregando...</div>';
 
@@ -29,7 +30,11 @@ const achievementsUI = {
             this.render(response);
         } catch (error) {
             console.error('Erro ao carregar conquistas:', error);
-            this.container.innerHTML = '<p style="color:var(--danger);">Erro ao carregar conquistas</p>';
+            if (error.message && error.message.includes('401')) {
+                this.container.innerHTML = '<p style="color:var(--danger);">Sessao expirada. Faça login novamente.</p>';
+            } else {
+                this.container.innerHTML = '<p style="color:var(--danger);">Erro ao carregar conquistas</p>';
+            }
         }
     },
 

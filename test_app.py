@@ -38,21 +38,56 @@ def test_app():
 
     print("\n=== Testes do GamesInfo ===\n")
 
-    # Teste 1: Página inicial
+    # Teste 1: Página inicial (publica)
     print("1. Pagina inicial")
     resp = client.get('/')
     check("Status 200", resp.status_code == 200, str(resp.status_code))
     check("Contem GamesInfo", b'GamesInfo' in resp.data)
 
-    # Teste 2: Biblioteca vazia
-    print("\n2. Biblioteca")
+    # Teste 2: Pesquisa (publica)
+    print("\n2. Pesquisa (publica)")
+    resp = client.get('/api/search?q=zelda')
+    data = resp.get_json()
+    check("Status 200", resp.status_code == 200)
+    check("Retorna resultados", data.get('total', 0) > 0)
+
+    # Teste 3: Registro de usuario
+    print("\n3. Registro de usuario")
+    resp = client.post('/api/auth/register', json={
+        'username': 'testuser',
+        'password': 'testpass123'
+    })
+    data = resp.get_json()
+    check("Registro 201", resp.status_code == 201, str(resp.status_code))
+    check("Retorna user_id", data.get('user_id') is not None)
+
+    # Teste 4: Login
+    print("\n4. Login")
+    resp = client.post('/api/auth/login', json={
+        'username': 'testuser',
+        'password': 'testpass123'
+    })
+    data = resp.get_json()
+    check("Login 200", resp.status_code == 200, str(resp.status_code))
+    check("Retorna user_id", data.get('user_id') is not None)
+    check("Retorna username", data.get('username') == 'testuser')
+
+    # Teste 5: Verificar usuario logado
+    print("\n5. Verificar usuario logado")
+    resp = client.get('/api/auth/me')
+    data = resp.get_json()
+    check("GET /auth/me 200", resp.status_code == 200)
+    check("Autenticado", data.get('authenticated') is True)
+
+    # Teste 6: Biblioteca vazia (autenticado)
+    print("\n6. Biblioteca vazia")
     resp = client.get('/api/library')
     data = resp.get_json()
     check("Status 200", resp.status_code == 200)
     check("Lista vazia", data.get('total') == 0)
 
-    # Teste 3: Adicionar jogo
-    print("\n3. Adicionar jogo")
+    # Teste 7: Adicionar jogo
+    print("\n7. Adicionar jogo")
     resp = client.post('/api/library', json={
         'external_id': 'local_1',
         'name': 'The Legend of Zelda: Breath of the Wild',
@@ -71,8 +106,8 @@ def test_app():
     game_id = data.get('game_id')
     check("Retorna game_id", game_id is not None)
 
-    # Teste 4: Duplicata
-    print("\n4. Prevencao de duplicata")
+    # Teste 8: Duplicata
+    print("\n8. Prevencao de duplicata")
     resp = client.post('/api/library', json={
         'external_id': 'local_1',
         'name': 'Duplicate',
@@ -81,15 +116,8 @@ def test_app():
     })
     check("Status 409", resp.status_code == 409, str(resp.status_code))
 
-    # Teste 5: Busca
-    print("\n5. Pesquisa")
-    resp = client.get('/api/search?q=zelda')
-    data = resp.get_json()
-    check("Status 200", resp.status_code == 200)
-    check("Retorna resultados", data.get('total', 0) > 0)
-
-    # Teste 6: Conquistas
-    print("\n6. Conquistas")
+    # Teste 9: Conquistas
+    print("\n9. Conquistas")
     resp = client.post('/api/games/' + str(game_id) + '/achievements', json={
         'name': 'Primeira conquista',
         'description': 'Teste',
@@ -105,8 +133,8 @@ def test_app():
     resp = client.put('/api/achievements/' + str(ach_id), json={'is_completed': 1})
     check("Marca como concluída", resp.status_code == 200)
 
-    # Teste 7: Chefes
-    print("\n7. Chefes")
+    # Teste 10: Chefes
+    print("\n10. Chefes")
     resp = client.post('/api/games/' + str(game_id) + '/bosses', json={
         'name': 'Chefe Teste',
         'description': 'Teste de chefe',
@@ -122,72 +150,67 @@ def test_app():
     resp = client.put('/api/bosses/' + str(boss_id), json={'is_defeated': 1})
     check("Marca como derrotado", resp.status_code == 200)
 
-    # Teste 8: Progresso
-    print("\n8. Progresso")
+    # Teste 11: Progresso
+    print("\n11. Progresso")
     resp = client.get('/api/games/' + str(game_id) + '/progress')
     data = resp.get_json()
     check("Status 200", resp.status_code == 200)
     check("Tem progresso", data.get('has_progress') is True)
     check("Porcentagem geral", data.get('overall_percentage') is not None)
 
-    # Teste 9: Backup
-    print("\n9. Backup")
+    # Teste 12: Backup
+    print("\n12. Backup")
     resp = client.post('/api/backup')
     check("Status 200", resp.status_code == 200, str(resp.status_code))
     if resp.status_code == 200:
         data = resp.get_json()
         check("Retorna arquivo", data.get('filename') is not None)
 
-    # Teste 10: Remover jogo
-    print("\n10. Remover jogo")
+    # Teste 13: Remover jogo
+    print("\n13. Remover jogo")
     resp = client.delete('/api/library/' + str(game_id))
     check("Status 200", resp.status_code == 200, str(resp.status_code))
 
-    # Teste 11: Configuracoes de usuario (nome e tema)
-    print("\n11. Configuracoes de Usuario")
+    # Teste 14: Configuracoes de usuario (nome e tema)
+    print("\n14. Configuracoes de Usuario")
     
-    # 11a: Obter configuracoes iniciais
     resp = client.get('/api/user/settings')
     data = resp.get_json()
     check("GET settings inicial 200", resp.status_code == 200)
-    print("      (userName inicial: '" + str(data.get('userName')) + "', tema inicial: '" + str(data.get('theme')) + "')")
 
-    # 11b: Salvar nome simples
     resp = client.post('/api/user/settings', json={'userName': 'Pedro'})
     check("POST nome simples 200", resp.status_code == 200)
 
-    # 11c: Salvar nome com maiusculas e minusculas
     resp = client.post('/api/user/settings', json={'userName': 'João Silva'})
     check("POST nome maiusculas/minusculas 200", resp.status_code == 200)
 
-    # 11d: Salvar nome com numeros
     resp = client.post('/api/user/settings', json={'userName': 'User123'})
     check("POST nome com numeros 200", resp.status_code == 200)
 
-    # 11e: Salvar nome com caracteres especiais e espacos
     resp = client.post('/api/user/settings', json={'userName': 'Maria @ Costa!'})
     check("POST nome com especiais e espacos 200", resp.status_code == 200)
 
-    # 11f: Salvar tema branco
     resp = client.post('/api/user/settings', json={'theme': 'white'})
     check("POST tema branco 200", resp.status_code == 200)
 
-    # 11g: Salvar tema cinza
-    resp = client.post('/api/user/settings', json={'theme': 'gray'})
-    check("POST tema cinza 200", resp.status_code == 200)
+    resp = client.post('/api/user/settings', json={'theme': 'brown'})
+    check("POST tema marrom 200", resp.status_code == 200)
 
-    # 11h: Obter configuracoes apos salvar
     resp = client.get('/api/user/settings')
     data = resp.get_json()
     check("GET settings apos salvar 200", resp.status_code == 200)
     check("userName persistido", data.get('userName') == 'Maria @ Costa!')
-    check("tema persistido", data.get('theme') == 'gray')
+    check("tema persistido", data.get('theme') == 'brown')
 
-    # Teste 12: Remover jogo (já testado acima, mas verificar consistência)
-    print("\n12. Consistência de dados após operações de usuário")
+    # Teste 15: Logout
+    print("\n15. Logout")
+    resp = client.post('/api/auth/logout')
+    check("Logout 200", resp.status_code == 200)
+
+    # Teste 16: Acesso negado apos logout
+    print("\n16. Acesso negado apos logout")
     resp = client.get('/api/library')
-    data = resp.get_json()
-    check("Biblioteca ainda acessível", resp.status_code == 200)
+    check("Biblioteca negada 401", resp.status_code == 401)
 
     # Limpeza
     os.close(db_fd)

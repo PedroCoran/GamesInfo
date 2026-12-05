@@ -3,6 +3,7 @@
 
 const progressUI = {
     async loadProgress(gameId, weights = null) {
+        if (!window.isAuthenticated) return;
         try {
             const response = await ProgressAPI.getProgress(gameId, weights || {});
 

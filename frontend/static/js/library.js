@@ -29,7 +29,11 @@ async function loadLibrary() {
         });
     } catch (error) {
         console.error('Erro ao carregar biblioteca:', error);
-        grid.innerHTML = '<p style="color:var(--danger);">Erro ao carregar biblioteca</p>';
+        if (error.message && error.message.includes('401')) {
+            grid.innerHTML = '<p style="color:var(--danger);">Sessao expirada. Faça login novamente.</p>';
+        } else {
+            grid.innerHTML = '<p style="color:var(--danger);">Erro ao carregar biblioteca</p>';
+        }
     }
 }
 

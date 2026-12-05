@@ -21,6 +21,7 @@ const bossesUI = {
     },
 
     async loadBosses(gameId) {
+        if (!window.isAuthenticated) return;
         if (!this.container) return;
         this.container.innerHTML = '<div style="color:var(--text-muted); padding:20px; text-align:center;">Carregando...</div>';
 
@@ -29,7 +30,11 @@ const bossesUI = {
             this.render(response);
         } catch (error) {
             console.error('Erro ao carregar chefes:', error);
-            this.container.innerHTML = '<p style="color:var(--danger);">Erro ao carregar chefes</p>';
+            if (error.message && error.message.includes('401')) {
+                this.container.innerHTML = '<p style="color:var(--danger);">Sessao expirada. Faça login novamente.</p>';
+            } else {
+                this.container.innerHTML = '<p style="color:var(--danger);">Erro ao carregar chefes</p>';
+            }
         }
     },
 

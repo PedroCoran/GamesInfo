@@ -53,7 +53,11 @@ const Search = {
         } catch (error) {
             console.error('Erro na busca:', error);
             this.hideLoading();
-            this.showError('Erro ao buscar jogos. Verifique sua conexao.');
+            if (error.message && error.message.includes('401')) {
+                this.showError('Sessao expirada. Faça login novamente.');
+            } else {
+                this.showError('Erro ao buscar jogos. Verifique sua conexao.');
+            }
         }
     },
 

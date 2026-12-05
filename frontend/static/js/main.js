@@ -3,6 +3,7 @@
  */
 
 let weights = { achievements: 50, bosses: 50 };
+let isAuthenticated = false;
 
 // Navegacao entre abas
 function initNav() {
@@ -39,71 +40,174 @@ function initNav() {
     });
 }
 
+// Alternar menu de autenticacao
+function toggleAuthMenu() {
+    const menu = document.getElementById('auth-menu');
+    if (menu) {
+        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    }
+}
+
+// Fechar menu ao clicar fora
+document.addEventListener('click', (e) => {
+    const menu = document.getElementById('auth-menu');
+    const btn = document.getElementById('user-menu-btn');
+    if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+        menu.style.display = 'none';
+    }
+});
+
 // Inicializacao da pagina principal
 function initMain() {
     initNav();
 
-    // Verifica se o usuario ja tem nome salvo
-    checkUserName();
+    // Verifica se o usuario esta autenticado
+    checkAuth();
 
-    // Carrega o tema salvo
-    loadTheme();
-
-    // Carrega a biblioteca por default
-    if (typeof loadLibrary === 'function') {
+    // Carrega a biblioteca por default se autenticado
+    if (isAuthenticated && typeof loadLibrary === 'function') {
         loadLibrary();
+    }
+}
+
+// Verificar autenticacao
+async function checkAuth() {
+    try {
+        const response = await UserAPI.me();
+        if (response.authenticated) {
+            isAuthenticated = true;
+            updateUserDisplay(response.username || response.userName);
+            document.getElementById('view-auth').style.display = 'none';
+            document.getElementById('view-library').classList.add('active');
+            if (typeof loadLibrary === 'function') {
+                loadLibrary();
+            }
+        } else {
+            isAuthenticated = false;
+            document.getElementById('view-library').classList.remove('active');
+            document.getElementById('view-auth').style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Erro ao verificar autenticacao:', error);
+        isAuthenticated = false;
+        document.getElementById('view-auth').style.display = 'block';
+    }
+}
+
+// Funcoes de autenticacao
+async function doLogin() {
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    if (!username || !password) {
+        showLoginError('Nome de usuario e senha sao obrigatorios');
+        return;
+    }
+
+    try {
+        const response = await UserAPI.login({ username, password });
+        isAuthenticated = true;
+        updateUserDisplay(response.username);
+        document.getElementById('view-auth').style.display = 'none';
+        document.getElementById('view-library').classList.add('active');
+        document.getElementById('auth-menu').style.display = 'none';
+        await loadLibrary();
+        showToast('Login realizado com sucesso', 'success');
+    } catch (error) {
+        showLoginError(error.message || 'Erro ao fazer login');
+    }
+}
+
+async function doRegister() {
+    const username = document.getElementById('reg-username').value.trim();
+    const password = document.getElementById('reg-password').value;
+    const confirm = document.getElementById('reg-password-confirm').value;
+
+    if (!username || username.length < 3) {
+        showLoginError('Nome de usuario deve ter pelo menos 3 caracteres');
+        return;
+    }
+    if (!password || password.length < 6) {
+        showLoginError('Senha deve ter pelo menos 6 caracteres');
+        return;
+    }
+    if (password !== confirm) {
+        showLoginError('As senhas nao coincidem');
+        return;
+    }
+
+    try {
+        await UserAPI.register({ username, password });
+        showToast('Conta criada com sucesso! Faça login.', 'success');
+        switchAuthTab('login');
+    } catch (error) {
+        showLoginError(error.message || 'Erro ao criar conta');
+    }
+}
+
+async function logout() {
+    try {
+        await UserAPI.logout();
+    } catch (error) {
+        console.error('Erro no logout:', error);
+    }
+    isAuthenticated = false;
+    sessionStorage.removeItem('gamesinfo-theme');
+    document.getElementById('view-library').classList.remove('active');
+    document.getElementById('view-auth').style.display = 'block';
+    document.getElementById('auth-menu').style.display = 'none';
+    document.getElementById('user-label').textContent = 'Visitante';
+    showToast('Logout realizado', 'info');
+}
+
+function switchAuthTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.auth-form').forEach(f => f.style.display = 'none');
+
+    document.querySelector('.auth-tab[data-tab="' + tab + '"]')?.classList.add('active');
+    // Usar ID direto
+    if (tab === 'login') {
+        document.getElementById('auth-login').style.display = 'block';
+        document.getElementById('auth-register').style.display = 'none';
+    } else {
+        document.getElementById('auth-register').style.display = 'block';
+        document.getElementById('auth-login').style.display = 'none';
+    }
+    document.getElementById('auth-error').style.display = 'none';
+}
+
+function showLoginError(msg) {
+    const el = document.getElementById('auth-error');
+    if (el) {
+        el.textContent = msg;
+        el.style.display = 'block';
     }
 }
 
 // Nome do Usuario
 async function checkUserName() {
     try {
-        const response = await UserAPI.getSettings();
-        // O backend retorna diretamente { userName, theme }, não aninhado sob 'settings'
-        const userName = response.userName || response.settings?.userName;
-
-        if (userName) {
-            updateUserDisplay(userName);
-        } else {
-            showWelcomeDialog();
+        const response = await UserAPI.me();
+        if (response.userName) {
+            updateUserDisplay(response.userName);
         }
     } catch (error) {
-        console.error('Erro ao verificar nome do usuario:', error);
-        showWelcomeDialog();
+        // Ignorar - o checkAuth ja lida com isso
     }
 }
 
 function showWelcomeDialog() {
-    const overlay = document.getElementById('dialog-overlay');
-    const dialog = document.getElementById('welcome-dialog');
-    if (overlay) overlay.style.display = 'block';
-    if (dialog) dialog.style.display = 'block';
+    // Nao usado mais - o dialog de boas-vindas foi substituído pela tela de login
 }
 
 function confirmUserName() {
-    const input = document.getElementById('welcome-name');
-    if (!input) return;
-
-    const name = input.value.trim();
-
-    if (!name) {
-        showToast('Nome e obrigatorio', 'error');
-        return;
-    }
-
-    if (name.length > 50) {
-        showToast('Nome muito longo (maximo 50 caracteres)', 'error');
-        return;
-    }
-
-    saveUserNameDirect(name);
+    // Nao usado mais
 }
 
 async function saveUserNameDirect(name) {
     try {
         await UserAPI.saveSettings({ userName: name });
         updateUserDisplay(name);
-        hideWelcomeDialog();
         showToast('Nome salvo com sucesso', 'success');
     } catch (error) {
         console.error('Erro ao salvar nome:', error);
@@ -145,22 +249,15 @@ function updateUserDisplay(name) {
     if (input) input.value = name;
 }
 
-function hideWelcomeDialog() {
-    const overlay = document.getElementById('dialog-overlay');
-    const dialog = document.getElementById('welcome-dialog');
-    if (overlay) overlay.style.display = 'none';
-    if (dialog) dialog.style.display = 'none';
-}
-
 // Tema (cor principal)
 function loadTheme() {
     try {
-        const saved = localStorage.getItem('gamesinfo-theme');
+        const saved = sessionStorage.getItem('gamesinfo-theme');
         if (saved) {
             setTheme(saved, false);
         }
     } catch (error) {
-        // localStorage pode nao estar disponível
+        // sessionStorage pode nao estar disponível
     }
 }
 
@@ -177,9 +274,9 @@ function setTheme(theme, save = true) {
 
     if (save) {
         try {
-            localStorage.setItem('gamesinfo-theme', theme);
+            sessionStorage.setItem('gamesinfo-theme', theme);
         } catch (error) {
-            // Ignora se localStorage nao estiver disponível
+            // Ignora se sessionStorage nao estiver disponível
         }
     }
 }
@@ -330,3 +427,9 @@ window.addAchievement = addAchievement;
 window.showAddBossForm = showAddBossForm;
 window.hideAddBossForm = hideAddBossForm;
 window.addBoss = addBoss;
+window.doLogin = doLogin;
+window.doRegister = doRegister;
+window.logout = logout;
+window.switchAuthTab = switchAuthTab;
+window.toggleAuthMenu = toggleAuthMenu;
+window.isAuthenticated = isAuthenticated;

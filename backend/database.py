@@ -206,5 +206,11 @@ def migrate_user_settings():
     if "theme" not in columns:
         cursor.execute("ALTER TABLE users ADD COLUMN theme TEXT DEFAULT 'black'")
 
+    if "password_hash" not in columns:
+        cursor.execute("ALTER TABLE users ADD COLUMN password_hash TEXT")
+
+    if "is_registered" not in columns:
+        cursor.execute("ALTER TABLE users ADD COLUMN is_registered INTEGER DEFAULT 0")
+
     conn.commit()
     conn.close()

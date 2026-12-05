@@ -7,15 +7,9 @@ from backend.services.info_service import get_game_info, merge_game_info
 from backend.database import get_connection
 from datetime import datetime
 import json
+from backend.api.progress import get_current_user_id
 
 games_bp = Blueprint("games", __name__)
-
-
-def _get_default_user_id():
-    conn = get_connection()
-    user = conn.execute("SELECT id FROM users LIMIT 1").fetchone()
-    conn.close()
-    return user["id"] if user else None
 
 
 @games_bp.route("/search", methods=["GET"])
@@ -41,9 +35,9 @@ def search():
 
 @games_bp.route("/games/<int:game_id>", methods=["GET"])
 def get_game(game_id):
-    user_id = _get_default_user_id()
+    user_id = get_current_user_id()
     if not user_id:
-        return jsonify({"error": "Usuario nao encontrado"}), 404
+        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     game = conn.execute(
@@ -59,9 +53,9 @@ def get_game(game_id):
 
 @games_bp.route("/games/<int:game_id>/info", methods=["POST"])
 def fetch_game_info(game_id):
-    user_id = _get_default_user_id()
+    user_id = get_current_user_id()
     if not user_id:
-        return jsonify({"error": "Usuario nao encontrado"}), 404
+        return jsonify({"error": "Autenticacao requerida"}), 401
 
     data = request.get_json(silent=True) or {}
     external_id = data.get("external_id", "")

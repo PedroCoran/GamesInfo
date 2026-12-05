@@ -4,22 +4,16 @@
 from flask import Blueprint, request, jsonify
 from backend.database import get_connection
 from datetime import datetime
+from backend.api.progress import get_current_user_id
 
 achievements_bp = Blueprint("achievements", __name__)
 
 
-def _get_default_user_id():
-    conn = get_connection()
-    user = conn.execute("SELECT id FROM users LIMIT 1").fetchone()
-    conn.close()
-    return user["id"] if user else None
-
-
 @achievements_bp.route("/games/<int:game_id>/achievements", methods=["GET"])
 def get_achievements(game_id):
-    user_id = _get_default_user_id()
+    user_id = get_current_user_id()
     if not user_id:
-        return jsonify({"error": "Usuario nao encontrado"}), 404
+        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     game = conn.execute(
@@ -57,9 +51,9 @@ def get_achievements(game_id):
 
 @achievements_bp.route("/games/<int:game_id>/achievements", methods=["POST"])
 def add_achievement(game_id):
-    user_id = _get_default_user_id()
+    user_id = get_current_user_id()
     if not user_id:
-        return jsonify({"error": "Usuario nao encontrado"}), 404
+        return jsonify({"error": "Autenticacao requerida"}), 401
 
     data = request.get_json(silent=True) or {}
     name = data.get("name", "").strip()
@@ -96,9 +90,9 @@ def add_achievement(game_id):
 
 @achievements_bp.route("/achievements/<int:achievement_id>", methods=["PUT"])
 def toggle_achievement(achievement_id):
-    user_id = _get_default_user_id()
+    user_id = get_current_user_id()
     if not user_id:
-        return jsonify({"error": "Usuario nao encontrado"}), 404
+        return jsonify({"error": "Autenticacao requerida"}), 401
 
     data = request.get_json(silent=True) or {}
     is_completed = data.get("is_completed", 1)
@@ -142,9 +136,9 @@ def toggle_achievement(achievement_id):
 
 @achievements_bp.route("/achievements/<int:achievement_id>", methods=["DELETE"])
 def delete_achievement(achievement_id):
-    user_id = _get_default_user_id()
+    user_id = get_current_user_id()
     if not user_id:
-        return jsonify({"error": "Usuario nao encontrado"}), 404
+        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     achievement = conn.execute("""

@@ -35,13 +35,13 @@ async function apiRequest(endpoint, options = {}) {
 // Jogos
 const GamesAPI = {
     search: (query, limit = 10) =>
-        apiRequest('/search?q=' + encodeURIComponent(query) + '&limit=' + limit),
+        apiRequest('/api/search?q=' + encodeURIComponent(query) + '&limit=' + limit),
 
     getGame: (gameId) =>
-        apiRequest('/games/' + gameId),
+        apiRequest('/api/games/' + gameId),
 
     fetchGameInfo: (gameId, externalId, source = 'local') =>
-        apiRequest('/games/' + gameId + '/info', {
+        apiRequest('/api/games/' + gameId + '/info', {
             method: 'POST',
             body: { external_id: externalId, source },
         }),
@@ -50,16 +50,16 @@ const GamesAPI = {
 // Biblioteca
 const LibraryAPI = {
     getLibrary: () =>
-        apiRequest('/library'),
+        apiRequest('/api/library'),
 
     addGame: (gameData) =>
-        apiRequest('/library', {
+        apiRequest('/api/library', {
             method: 'POST',
             body: gameData,
         }),
 
     removeGame: (gameId) =>
-        apiRequest('/library/' + gameId, {
+        apiRequest('/api/library/' + gameId, {
             method: 'DELETE',
         }),
 };
@@ -67,22 +67,22 @@ const LibraryAPI = {
 // Conquistas
 const AchievementsAPI = {
     getAchievements: (gameId, filter = 'all') =>
-        apiRequest('/games/' + gameId + '/achievements?filter=' + filter),
+        apiRequest('/api/games/' + gameId + '/achievements?filter=' + filter),
 
     addAchievement: (gameId, data) =>
-        apiRequest('/games/' + gameId + '/achievements', {
+        apiRequest('/api/games/' + gameId + '/achievements', {
             method: 'POST',
             body: data,
         }),
 
     toggleAchievement: (achievementId, isCompleted) =>
-        apiRequest('/achievements/' + achievementId, {
+        apiRequest('/api/achievements/' + achievementId, {
             method: 'PUT',
             body: { is_completed: isCompleted ? 1 : 0 },
         }),
 
     deleteAchievement: (achievementId) =>
-        apiRequest('/achievements/' + achievementId, {
+        apiRequest('/api/achievements/' + achievementId, {
             method: 'DELETE',
         }),
 };
@@ -90,22 +90,22 @@ const AchievementsAPI = {
 // Chefes
 const BossesAPI = {
     getBosses: (gameId, filter = 'all') =>
-        apiRequest('/games/' + gameId + '/bosses?filter=' + filter),
+        apiRequest('/api/games/' + gameId + '/bosses?filter=' + filter),
 
     addBoss: (gameId, data) =>
-        apiRequest('/games/' + gameId + '/bosses', {
+        apiRequest('/api/games/' + gameId + '/bosses', {
             method: 'POST',
             body: data,
         }),
 
     toggleBoss: (bossId, isDefeated) =>
-        apiRequest('/bosses/' + bossId, {
+        apiRequest('/api/bosses/' + bossId, {
             method: 'PUT',
             body: { is_defeated: isDefeated ? 1 : 0 },
         }),
 
     deleteBoss: (bossId) =>
-        apiRequest('/bosses/' + bossId, {
+        apiRequest('/api/bosses/' + bossId, {
             method: 'DELETE',
         }),
 };
@@ -118,11 +118,11 @@ const ProgressAPI = {
             params.append('achievement_weight', weights.achievements);
         if (weights.bosses !== undefined)
             params.append('boss_weight', weights.bosses);
-        return apiRequest('/games/' + gameId + '/progress?' + params.toString());
+        return apiRequest('/api/games/' + gameId + '/progress?' + params.toString());
     },
 
     saveNotes: (gameId, content) =>
-        apiRequest('/games/' + gameId + '/notes', {
+        apiRequest('/api/games/' + gameId + '/notes', {
             method: 'POST',
             body: { content },
         }),
@@ -143,9 +143,32 @@ const UserAPI = {
 // Backup
 const BackupAPI = {
     create: () =>
-        apiRequest('/backup', {
+        apiRequest('/api/backup', {
             method: 'POST',
         }),
+};
+
+// Autenticacao
+const AuthAPI = {
+    register: (data) =>
+        apiRequest('/api/auth/register', {
+            method: 'POST',
+            body: data,
+        }),
+
+    login: (data) =>
+        apiRequest('/api/auth/login', {
+            method: 'POST',
+            body: data,
+        }),
+
+    logout: () =>
+        apiRequest('/api/auth/logout', {
+            method: 'POST',
+        }),
+
+    me: () =>
+        apiRequest('/api/auth/me'),
 };
 
 // Notificacoes

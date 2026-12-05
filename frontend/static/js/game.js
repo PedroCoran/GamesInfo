@@ -7,6 +7,11 @@ let currentGameId = null;
 async function loadGameData(gameId) {
     currentGameId = gameId;
 
+    if (!window.isAuthenticated) {
+        showToast('Faça login para acessar esta pagina', 'error');
+        return;
+    }
+
     try {
         // Carrega informacoes do jogo
         const gameResponse = await GamesAPI.getGame(gameId);
@@ -15,7 +20,7 @@ async function loadGameData(gameId) {
         if (game) {
             document.getElementById('game-name').textContent = game.name || 'Jogo';
             document.getElementById('game-cover-img').src = game.cover_url || '/static/images/placeholder.svg';
-            document.getElementById('game-description').textContent = game.description || 'Sem descricao disponivel.';
+            document.getElementById('game-description').textContent = game.description || 'Descricao não disponível.';
 
             if (game.release_date)
                 document.getElementById('game-release').textContent = 'Lancamento: ' + game.release_date;
@@ -58,11 +63,19 @@ async function loadGameData(gameId) {
 
     } catch (error) {
         console.error('Erro ao carregar jogo:', error);
-        showToast('Erro ao carregar dados do jogo', 'error');
+        if (error.message && error.message.includes('401')) {
+            showToast('Sessao expirada. Faça login novamente.', 'error');
+        } else {
+            showToast('Erro ao carregar dados do jogo', 'error');
+        }
     }
 }
 
 async function refreshGameInfo() {
+    if (!window.isAuthenticated) {
+        showToast('Faça login para acessar esta pagina', 'error');
+        return;
+    }
     if (!currentGameId) return;
     try {
         const gameResponse = await GamesAPI.getGame(currentGameId);
@@ -76,11 +89,19 @@ async function refreshGameInfo() {
             loadGameData(currentGameId);
         }
     } catch (error) {
-        showToast('Erro ao atualizar informacoes', 'error');
+        if (error.message && error.message.includes('401')) {
+            showToast('Sessao expirada. Faça login novamente.', 'error');
+        } else {
+            showToast('Erro ao atualizar informacoes', 'error');
+        }
     }
 }
 
 async function removeGameFromLibrary() {
+    if (!window.isAuthenticated) {
+        showToast('Faça login para acessar esta pagina', 'error');
+        return;
+    }
     if (!currentGameId) return;
     if (!confirm('Tem certeza que deseja remover este jogo da biblioteca?')) return;
 
@@ -89,11 +110,16 @@ async function removeGameFromLibrary() {
         showToast('Jogo removido', 'success');
         window.location.href = '/';
     } catch (error) {
-        showToast('Erro ao remover jogo', 'error');
+        if (error.message && error.message.includes('401')) {
+            showToast('Sessao expirada. Faça login novamente.', 'error');
+        } else {
+            showToast('Erro ao remover jogo', 'error');
+        }
     }
 }
 
 async function loadNotes(gameId) {
+    if (!window.isAuthenticated) return;
     try {
         const prog = await ProgressAPI.getProgress(gameId);
         const textarea = document.getElementById('notes-content');
@@ -106,6 +132,10 @@ async function loadNotes(gameId) {
 }
 
 async function saveNotes() {
+    if (!window.isAuthenticated) {
+        showToast('Faça login para acessar esta pagina', 'error');
+        return;
+    }
     if (!currentGameId) return;
     const content = document.getElementById('notes-content').value;
 
@@ -113,7 +143,11 @@ async function saveNotes() {
         await ProgressAPI.saveNotes(currentGameId, content);
         showToast('Anotacoes salvas', 'success');
     } catch (error) {
-        showToast('Erro ao salvar anotacoes', 'error');
+        if (error.message && error.message.includes('401')) {
+            showToast('Sessao expirada. Faça login novamente.', 'error');
+        } else {
+            showToast('Erro ao salvar anotacoes', 'error');
+        }
     }
 }
 

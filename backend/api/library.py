@@ -5,22 +5,16 @@ from flask import Blueprint, request, jsonify
 from backend.database import get_connection
 from datetime import datetime
 import json
+from backend.api.progress import get_current_user_id
 
 library_bp = Blueprint("library", __name__)
 
 
-def _get_default_user_id():
-    conn = get_connection()
-    user = conn.execute("SELECT id FROM users LIMIT 1").fetchone()
-    conn.close()
-    return user["id"] if user else None
-
-
 @library_bp.route("/library", methods=["GET"])
 def get_library():
-    user_id = _get_default_user_id()
+    user_id = get_current_user_id()
     if not user_id:
-        return jsonify({"error": "Usuario nao encontrado"}), 404
+        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     games = conn.execute("""
@@ -55,9 +49,9 @@ def get_library():
 
 @library_bp.route("/library", methods=["POST"])
 def add_to_library():
-    user_id = _get_default_user_id()
+    user_id = get_current_user_id()
     if not user_id:
-        return jsonify({"error": "Usuario nao encontrado"}), 404
+        return jsonify({"error": "Autenticacao requerida"}), 401
 
     data = request.get_json(silent=True) or {}
     external_id = data.get("external_id", "")
@@ -123,9 +117,9 @@ def add_to_library():
 
 @library_bp.route("/library/<int:game_id>", methods=["DELETE"])
 def remove_from_library(game_id):
-    user_id = _get_default_user_id()
+    user_id = get_current_user_id()
     if not user_id:
-        return jsonify({"error": "Usuario nao encontrado"}), 404
+        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     game = conn.execute(
