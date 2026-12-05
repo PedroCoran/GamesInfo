@@ -161,33 +161,12 @@
             loadGameData(GAME_ID);
         });
     </script>
-    <!-- Decoracoes de Natal - leves e discretas -->
-    <div class="christmas-decor" id="christmas-decor">
-        <div class="christmas-ribbon"></div>
-    </div>
-
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/static/js/sw.js')
                 .then((reg) => console.log('SW registrado:', reg.scope))
                 .catch((err) => console.log('Erro no SW:', err));
         }
-
-        // Gera flocos de neve leves no rodapé
-        (function() {
-            const decor = document.getElementById('christmas-decor');
-            if (!decor) return;
-            const flakeCount = 15;
-            for (let i = 0; i < flakeCount; i++) {
-                const flake = document.createElement('div');
-                flake.className = 'christmas-flake';
-                flake.style.left = Math.random() * 100 + '%';
-                flake.style.animationDelay = (Math.random() * 3) + 's';
-                flake.style.animationDuration = (2 + Math.random() * 2) + 's';
-                flake.style.opacity = 0.4 + Math.random() * 0.4;
-                decor.appendChild(flake);
-            }
-        })();
     </script>
 </body>
 </html>

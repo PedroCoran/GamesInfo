@@ -131,10 +131,10 @@ const ProgressAPI = {
 // Usuario (nome e tema)
 const UserAPI = {
     getSettings: () =>
-        apiRequest('/user/settings'),
+        apiRequest('/api/user/settings'),
 
     saveSettings: (data) =>
-        apiRequest('/user/settings', {
+        apiRequest('/api/user/settings', {
             method: 'POST',
             body: data,
         }),

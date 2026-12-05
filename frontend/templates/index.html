@@ -21,7 +21,7 @@
     </header>
 
     <div class="container">
-        <!-- Barra de Navegacao Principal -->
+        <!-- Barra de Navegacao Principal (vertical) -->
         <nav class="main-nav">
             <ul class="nav-menu">
                 <li class="nav-item active" data-view="library">
@@ -35,6 +35,9 @@
                 </li>
             </ul>
         </nav>
+
+        <!-- Linha divisoria entre navegacao e conteudo -->
+        <div class="nav-divider"></div>
 
         <!-- Area Principal -->
         <main class="main-content">
@@ -84,7 +87,7 @@
                     <p>Seu nome aparece no canto superior direito do site.</p>
                     <div class="setting-row">
                         <label for="user-name">Nome:</label>
-                        <input type="text" id="user-name" maxlength="20" placeholder="Seu nome">
+                        <input type="text" id="user-name" maxlength="50" placeholder="Digite seu nome">
                         <button class="btn btn-small btn-primary" onclick="saveUserName()">Salvar</button>
                     </div>
                 </div>
@@ -139,7 +142,7 @@
         <div class="dialog-content">
             <h2>Bem-vindo ao GamesInfo</h2>
             <p>Qual e o seu nome?</p>
-            <input type="text" id="welcome-name" maxlength="20" placeholder="Digite seu nome">
+            <input type="text" id="welcome-name" maxlength="50" placeholder="Digite seu nome">
             <button class="btn btn-primary" onclick="confirmUserName()">Confirmar</button>
         </div>
     </div>
@@ -151,10 +154,6 @@
     <script src="/static/js/search.js"></script>
     <script src="/static/js/library.js"></script>
     <script src="/static/js/main.js"></script>
-    <!-- Decoracoes de Natal - leves e discretas -->
-    <div class="christmas-decor" id="christmas-decor">
-        <div class="christmas-ribbon"></div>
-    </div>
 
     <script>
         // Inicializa a aplicacao
@@ -168,22 +167,6 @@
                 .then((reg) => console.log('SW registrado:', reg.scope))
                 .catch((err) => console.log('Erro no SW:', err));
         }
-
-        // Gera flocos de neve leves no rodapé
-        (function() {
-            const decor = document.getElementById('christmas-decor');
-            if (!decor) return;
-            const flakeCount = 15;
-            for (let i = 0; i < flakeCount; i++) {
-                const flake = document.createElement('div');
-                flake.className = 'christmas-flake';
-                flake.style.left = Math.random() * 100 + '%';
-                flake.style.animationDelay = (Math.random() * 3) + 's';
-                flake.style.animationDuration = (2 + Math.random() * 2) + 's';
-                flake.style.opacity = 0.4 + Math.random() * 0.4;
-                decor.appendChild(flake);
-            }
-        })();
     </script>
 </body>
 </html>

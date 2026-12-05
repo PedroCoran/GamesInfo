@@ -59,15 +59,16 @@ function initMain() {
 async function checkUserName() {
     try {
         const response = await UserAPI.getSettings();
-        const settings = response.settings || {};
+        // O backend retorna diretamente { userName, theme }, não aninhado sob 'settings'
+        const userName = response.userName || response.settings?.userName;
 
-        if (settings.userName) {
-            updateUserDisplay(settings.userName);
+        if (userName) {
+            updateUserDisplay(userName);
         } else {
             showWelcomeDialog();
         }
     } catch (error) {
-        // Se falhar, mostra o dialog de boas-vindas
+        console.error('Erro ao verificar nome do usuario:', error);
         showWelcomeDialog();
     }
 }
@@ -90,8 +91,8 @@ function confirmUserName() {
         return;
     }
 
-    if (name.length > 20) {
-        showToast('Nome muito longo (maximo 20 caracteres)', 'error');
+    if (name.length > 50) {
+        showToast('Nome muito longo (maximo 50 caracteres)', 'error');
         return;
     }
 
@@ -105,7 +106,8 @@ async function saveUserNameDirect(name) {
         hideWelcomeDialog();
         showToast('Nome salvo com sucesso', 'success');
     } catch (error) {
-        showToast('Erro ao salvar nome', 'error');
+        console.error('Erro ao salvar nome:', error);
+        showToast('Erro ao salvar nome: ' + (error.message || 'Erro desconhecido'), 'error');
     }
 }
 
@@ -120,8 +122,8 @@ async function saveUserName() {
         return;
     }
 
-    if (name.length > 20) {
-        showToast('Nome muito longo (maximo 20 caracteres)', 'error');
+    if (name.length > 50) {
+        showToast('Nome muito longo (maximo 50 caracteres)', 'error');
         return;
     }
 
@@ -130,7 +132,8 @@ async function saveUserName() {
         updateUserDisplay(name);
         showToast('Nome salvo com sucesso', 'success');
     } catch (error) {
-        showToast('Erro ao salvar nome', 'error');
+        console.error('Erro ao salvar nome:', error);
+        showToast('Erro ao salvar nome: ' + (error.message || 'Erro desconhecido'), 'error');
     }
 }
 

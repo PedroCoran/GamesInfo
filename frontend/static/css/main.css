@@ -22,6 +22,9 @@
     --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     --transition: 0.2s ease;
     --radius: 6px;
+    /* Verde-oliva para destaque da aba selecionada */
+    --olive-green: #8a8a3a;
+    --olive-green-hover: #7a7a32;
 }
 
 /* Tema Branco */
@@ -40,6 +43,8 @@
     --warning: #f57c00;
     --border: #bdbdbd;
     --progress-bg: #e0e0e0;
+    --olive-green: #6b6b2e;
+    --olive-green-hover: #5c5c28;
 }
 
 /* Tema Cinza */
@@ -58,6 +63,8 @@
     --warning: #ffaa00;
     --border: #4a4a4a;
     --progress-bg: #404040;
+    --olive-green: #8a8a3a;
+    --olive-green-hover: #7a7a32;
 }
 
 * {
@@ -134,29 +141,34 @@ a:hover {
     font-weight: 500;
 }
 
-/* Barra de Navegacao Principal */
+/* Barra de Navegacao Principal (vertical) */
 .main-nav {
     background-color: var(--bg-panel);
-    border-bottom: 1px solid var(--border);
-    padding: 0 24px;
+    border-right: 1px solid var(--border);
+    width: 220px;
+    flex-shrink: 0;
     transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .nav-menu {
     list-style: none;
     display: flex;
-    gap: 4px;
+    flex-direction: column;
+    gap: 0;
+    padding: 20px 0;
 }
 
 .nav-item {
-    padding: 16px 20px;
+    padding: 16px 24px;
     cursor: pointer;
     transition: all var(--transition);
     color: var(--text-secondary);
     font-weight: 500;
     font-size: 15px;
-    border-bottom: 3px solid transparent;
+    border-left: 4px solid transparent;
     white-space: nowrap;
+    display: flex;
+    align-items: center;
 }
 
 .nav-item:hover {
@@ -166,22 +178,31 @@ a:hover {
 
 .nav-item.active {
     background-color: var(--bg-card);
-    color: var(--accent);
-    border-bottom-color: var(--accent);
+    color: var(--olive-green);
+    border-left-color: var(--olive-green);
+}
+
+/* Linha divisoria entre navegacao e conteudo */
+.nav-divider {
+    width: 1px;
+    background-color: var(--border);
+    height: 100%;
+    flex-shrink: 0;
 }
 
 /* Conteudo Principal */
 .container {
     display: flex;
     max-width: 100%;
-    padding: 24px;
-    gap: 24px;
+    padding: 0;
+    gap: 0;
 }
 
 .main-content {
     flex: 1;
     display: flex;
     flex-direction: column;
+    padding: 24px;
 }
 
 .view {
@@ -1047,34 +1068,3 @@ a:hover {
     width: 100%;
 }
 
-/* Decoracoes de Natal - leves e discretas */
-.christmas-decor {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 40px;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 100;
-}
-
-.christmas-flake {
-    position: absolute;
-    bottom: -10px;
-    width: 4px;
-    height: 4px;
-    background-color: #ffffff;
-    border-radius: 50%;
-    opacity: 0.7;
-}
-
-.christmas-ribbon {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 6px;
-    background-color: var(--danger);
-    opacity: 0.8;
-}

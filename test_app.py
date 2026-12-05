@@ -143,6 +143,52 @@ def test_app():
     resp = client.delete('/api/library/' + str(game_id))
     check("Status 200", resp.status_code == 200, str(resp.status_code))
 
+    # Teste 11: Configuracoes de usuario (nome e tema)
+    print("\n11. Configuracoes de Usuario")
+    
+    # 11a: Obter configuracoes iniciais
+    resp = client.get('/api/user/settings')
+    data = resp.get_json()
+    check("GET settings inicial 200", resp.status_code == 200)
+    print("      (userName inicial: '" + str(data.get('userName')) + "', tema inicial: '" + str(data.get('theme')) + "')")
+
+    # 11b: Salvar nome simples
+    resp = client.post('/api/user/settings', json={'userName': 'Pedro'})
+    check("POST nome simples 200", resp.status_code == 200)
+
+    # 11c: Salvar nome com maiusculas e minusculas
+    resp = client.post('/api/user/settings', json={'userName': 'João Silva'})
+    check("POST nome maiusculas/minusculas 200", resp.status_code == 200)
+
+    # 11d: Salvar nome com numeros
+    resp = client.post('/api/user/settings', json={'userName': 'User123'})
+    check("POST nome com numeros 200", resp.status_code == 200)
+
+    # 11e: Salvar nome com caracteres especiais e espacos
+    resp = client.post('/api/user/settings', json={'userName': 'Maria @ Costa!'})
+    check("POST nome com especiais e espacos 200", resp.status_code == 200)
+
+    # 11f: Salvar tema branco
+    resp = client.post('/api/user/settings', json={'theme': 'white'})
+    check("POST tema branco 200", resp.status_code == 200)
+
+    # 11g: Salvar tema cinza
+    resp = client.post('/api/user/settings', json={'theme': 'gray'})
+    check("POST tema cinza 200", resp.status_code == 200)
+
+    # 11h: Obter configuracoes apos salvar
+    resp = client.get('/api/user/settings')
+    data = resp.get_json()
+    check("GET settings apos salvar 200", resp.status_code == 200)
+    check("userName persistido", data.get('userName') == 'Maria @ Costa!')
+    check("tema persistido", data.get('theme') == 'gray')
+
+    # Teste 12: Remover jogo (já testado acima, mas verificar consistência)
+    print("\n12. Consistência de dados após operações de usuário")
+    resp = client.get('/api/library')
+    data = resp.get_json()
+    check("Biblioteca ainda acessível", resp.status_code == 200)
+
     # Limpeza
     os.close(db_fd)
     os.unlink(db_path)
