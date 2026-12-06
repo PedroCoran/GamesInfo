@@ -153,7 +153,7 @@ LOCAL_GAMES_DB = [
 def sanitize_query(query):
     if not query:
         return ""
-    query = re.sub(r"[<>\\\\\"';]", "", query)
+    query = re.sub(r"[<>\\\"';]", "", query)
     return query.strip()
 
 
@@ -170,7 +170,7 @@ def search_local_games(query, limit=10):
         franchise_lower = (game.get("franchise") or "").lower()
         combined = name_lower + " " + franchise_lower
 
-        # Verifica se todas as palavras da consulta estao presentes
+        # Verifica se todas as palavras da consulta estao presentes no nome ou franquia
         words_match = all(word in name_lower or word in franchise_lower for word in query_words)
 
         if words_match:
@@ -238,17 +238,19 @@ def search_games(query, limit=10):
     all_results = []
     seen_names = set()
 
-    external_results = search_rawg_games(query, limit)
-    for game in external_results:
+    # Busca local primeiro
+    local_results = search_local_games(query, limit)
+    for game in local_results:
         name_key = game["name"].lower().strip()
         if name_key not in seen_names:
             seen_names.add(name_key)
             all_results.append(game)
 
-    local_results = search_local_games(query, limit)
-    for game in local_results:
+    # Busca na API RAWG se disponível
+    external_results = search_rawg_games(query, limit)
+    for game in external_results:
         name_key = game["name"].lower().strip()
-        if name_key not in seen_names and len(all_results) < limit:
+        if name_key not in seen_names:
             seen_names.add(name_key)
             all_results.append(game)
 

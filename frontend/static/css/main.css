@@ -3,8 +3,8 @@
    Paleta de cores: tema escuro (preto) e claro (bege), marrom como destaque
    Sem animacoes pesadas, sem excesso de sombras ou gradientes */
 
-/* Variaveis base - Tema Escuro (PRETO) - PADRAO */
 :root {
+    /* Tema Escuro (PRETO) - PADRAO */
     --bg-main: #0a0a0a;
     --bg-panel: #141414;
     --bg-card: #1a1a1a;
@@ -22,6 +22,9 @@
     --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     --transition: 0.2s ease;
     --radius: 6px;
+    /* Roxo para destaque de titulos */
+    --purple: #8e44ad;
+    --purple-hover: #9b59b6;
 }
 
 /* Tema Claro (BEIGE) */
@@ -43,6 +46,33 @@
     --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     --transition: 0.2s ease;
     --radius: 6px;
+    /* Roxo para destaque de titulos */
+    --purple: #8b5a2b;
+    --purple-hover: #a57a45;
+}
+
+/* Tema Marrom Medio */
+[data-theme="brown"] {
+    --bg-main: #4a342a;
+    --bg-panel: #5a4234;
+    --bg-card: #6b5242;
+    --bg-hover: #7a6252;
+    --text-main: #f5e6d3;
+    --text-secondary: #d4c4b0;
+    --text-muted: #a08c78;
+    --accent: #8a8a3a;
+    --accent-hover: #a0a04a;
+    --success: #6b8e23;
+    --danger: #a52a2a;
+    --warning: #ff8c00;
+    --border: #8b6b56;
+    --progress-bg: #5a4234;
+    --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --transition: 0.2s ease;
+    --radius: 6px;
+    /* Roxo para destaque de titulos */
+    --purple: #8a8a3a;
+    --purple-hover: #a0a04a;
 }
 
 /* Reset */
@@ -116,7 +146,7 @@ a:hover {
     transition: color 0.3s ease;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
 }
 
 .user-label {
@@ -139,12 +169,12 @@ a:hover {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 20px 12px;
+    gap: 12px;
+    padding: 20px 16px;
 }
 
 .nav-item {
-    padding: 14px 20px;
+    padding: 16px 20px;
     cursor: pointer;
     transition: all var(--transition);
     color: var(--text-secondary);
@@ -205,14 +235,16 @@ a:hover {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
 }
 
 .page-title {
-    font-size: 24px;
-    font-weight: 600;
-    color: var(--text-main);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--purple);
     margin: 0;
+    text-align: center;
+    width: 100%;
 }
 
 .subtitle {
@@ -236,7 +268,7 @@ a:hover {
 
 .empty-state {
     text-align: center;
-    padding: 60px 20px;
+    padding: 80px 20px;
     color: var(--text-muted);
 }
 
@@ -371,7 +403,7 @@ a:hover {
     transform: translateY(-50%);
     font-size: 12px;
     color: var(--accent);
-    animation: pulse 1.5s infinite;
+    opacity: 0.6;
 }
 
 .search-suggestions {
@@ -1183,9 +1215,16 @@ a:hover {
     font-size: 14px;
 }
 
+.auth-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    justify-content: flex-end;
+}
+
 .auth-btn-submit {
-    width: 100%;
-    padding: 12px;
+    width: auto;
+    padding: 12px 24px;
     background-color: var(--accent);
     color: #2a1a12;
     border: none;
@@ -1212,20 +1251,6 @@ a:hover {
     margin-bottom: 16px;
     font-size: 13px;
     text-align: center;
-}
-
-/* Gear icon para configuracoes */
-.gear-icon {
-    width: 20px;
-    height: 20px;
-    fill: var(--text-secondary);
-    margin-left: 8px;
-    cursor: pointer;
-    transition: color var(--transition);
-}
-
-.gear-icon:hover {
-    fill: var(--text-main);
 }
 
 /* Utilitarios */

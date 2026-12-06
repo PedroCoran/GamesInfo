@@ -17,15 +17,6 @@
         </div>
         <div class="user-info">
             <span class="user-label" id="user-label">Visitante</span>
-            <button class="btn btn-small btn-secondary" id="user-menu-btn" onclick="toggleAuthMenu()">
-                <svg class="gear-icon" viewBox="0 0 24 24"><path d="M12.5 8c-2.4 0-4.4 1.9-4.9 4.3-.7-.3-1.5-.7-2.4-.7-3.1 0-5.7 2.6-5.7 5.7s2.6 5.7 5.7 5.7c.8 0 1.6-.3 2.4-.7 2.5 2.4 5.7 4 8.9 4 3.1 0 5.7-2.6 5.7-5.7s-2.6-5.7-5.7-5.7c-.9 0-1.7.4-2.4.7.5-2.5-2.5-4.4-4.9-4.3zM12 10c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5z"/></svg>
-            </button>
-            <div id="auth-menu" class="auth-menu" style="display:none;">
-                <div class="auth-menu-item" onclick="showLoginForm()">Entrar</div>
-                <div class="auth-menu-item" onclick="showRegisterForm()">Criar conta</div>
-                <div class="auth-divider"></div>
-                <div class="auth-menu-item" onclick="logout()">Sair</div>
-            </div>
         </div>
     </header>
 
@@ -51,7 +42,7 @@
         <!-- Area Principal -->
         <main class="main-content">
             <!-- Menu Principal -->
-            <section id="view-menu" class="view">
+            <section id="view-menu" class="view active">
                 <div class="menu-page">
                     <div class="menu-title">GamesInfo</div>
                     <div class="menu-subtitle">Organize sua jornada pelos jogos, acompanhe suas conquistas, registre chefes derrotados e descubra quanto falta para completar seus jogos favoritos. Mantenha todo o seu progresso organizado em um só lugar.</div>
@@ -63,64 +54,15 @@
                 </div>
             </section>
 
-            <!-- Tela de autenticacao (modal) -->
-            <section id="view-auth" class="view" style="display:none;">
-                <div class="auth-card">
-                    <div class="auth-tabs">
-                        <button class="auth-tab active" onclick="switchAuthTab('login')">Entrar</button>
-                        <button class="auth-tab" onclick="switchAuthTab('register')">Criar conta</button>
-                    </div>
-
-                    <!-- Login -->
-                    <div id="auth-login" class="auth-form active">
-                        <h2>Bem-vindo de volta</h2>
-                        <p>Entre com suas credenciais para acessar sua biblioteca.</p>
-                        <div class="setting-row">
-                            <label for="login-username">Nome de usuário:</label>
-                            <input type="text" id="login-username" placeholder="Seu usuário">
-                        </div>
-                        <div class="setting-row">
-                            <label for="login-password">Senha:</label>
-                            <input type="password" id="login-password" placeholder="Sua senha">
-                        </div>
-                        <button class="btn btn-primary" onclick="doLogin()">Entrar</button>
-                        <p class="auth-hint">Não tem conta? Crie uma em "Criar conta".</p>
-                    </div>
-
-                    <!-- Registro -->
-                    <div id="auth-register" class="auth-form" style="display:none;">
-                        <h2>Criar conta</h2>
-                        <p>Crie sua conta para salvar seu progresso.</p>
-                        <div class="setting-row">
-                            <label for="reg-username">Nome de usuário:</label>
-                            <input type="text" id="reg-username" placeholder="Escolha um usuário (mín. 3 caracteres)">
-                        </div>
-                        <div class="setting-row">
-                            <label for="reg-password">Senha:</label>
-                            <input type="password" id="reg-password" placeholder="Mín. 6 caracteres">
-                        </div>
-                        <div class="setting-row">
-                            <label for="reg-password-confirm">Confirmar senha:</label>
-                            <input type="password" id="reg-password-confirm" placeholder="Repita a senha">
-                        </div>
-                        <button class="btn btn-primary" onclick="doRegister()">Criar conta</button>
-                        <p class="auth-hint">Já tem conta? Entre em "Entrar".</p>
-                    </div>
-
-                    <div id="auth-error" style="color:var(--danger); margin-top:16px; display:none;"></div>
-                </div>
-            </section>
-
             <!-- Biblioteca -->
             <section id="view-library" class="view">
                 <div class="page-header">
-                    <h1 class="page-title">Minha Biblioteca</h1>
+                    <h1 class="page-title">Biblioteca</h1>
                     <button class="btn btn-secondary" onclick="refreshLibrary()">Atualizar</button>
                 </div>
                 <div id="library-empty" class="empty-state" style="display:none;">
                     <div class="empty-icon"></div>
-                    <h3>Biblioteca vazia</h3>
-                    <p>Nenhum jogo adicionado ainda.</p>
+                    <h3>Nenhum jogo selecionado pelo usuário ainda!</h3>
                     <p>Vá em "Adicionar Jogos" para começar.</p>
                 </div>
                 <div id="library-grid" class="library-grid">
@@ -139,7 +81,7 @@
                 <div class="search-section">
                     <div class="search-container">
                         <input type="text" id="search-input" placeholder="Digite o nome do jogo aqui" autocomplete="off">
-                        <div id="search-loading" class="search-loading" style="display:none;">Carregando...</div>
+                        <div id="search-loading" class="search-loading" style="display:none;"></div>
                         <div id="search-suggestions" class="search-suggestions"></div>
                     </div>
                     <p class="search-help">Dica: Digite o nome do jogo para ver sugestões em tempo real.</p>
@@ -158,7 +100,7 @@
 
             <!-- Login -->
             <div id="auth-modal-login" class="auth-form active">
-                <h2>Bem-vindo de volta</h2>
+                <h2>Entrar</h2>
                 <p>Entre com suas credenciais para acessar sua biblioteca.</p>
                 <div class="auth-input-row">
                     <label for="modal-login-username">Nome de usuário:</label>
@@ -168,8 +110,11 @@
                     <label for="modal-login-password">Senha:</label>
                     <input type="password" id="modal-login-password" placeholder="Sua senha">
                 </div>
-                <button class="btn btn-primary" onclick="doLoginFromModal()">Entrar</button>
-                <p class="auth-hint">Não tem conta? Crie uma em "Criar conta".</p>
+                <div class="auth-actions">
+                    <button class="btn btn-secondary" onclick="hideAuthModal()">Cancelar</button>
+                    <button class="btn btn-primary" onclick="doLoginFromModal()">Entrar</button>
+                </div>
+                <div id="auth-modal-error" style="color:var(--danger); margin-top:16px; display:none;"></div>
             </div>
 
             <!-- Registro -->
@@ -188,11 +133,12 @@
                     <label for="modal-reg-password-confirm">Confirmar senha:</label>
                     <input type="password" id="modal-reg-password-confirm" placeholder="Repita a senha">
                 </div>
-                <button class="btn btn-primary" onclick="doRegisterFromModal()">Criar conta</button>
-                <p class="auth-hint">Já tem conta? Entre em "Entrar".</p>
+                <div class="auth-actions">
+                    <button class="btn btn-secondary" onclick="hideAuthModal()">Cancelar</button>
+                    <button class="btn btn-primary" onclick="doRegisterFromModal()">Criar conta</button>
+                </div>
+                <div id="auth-modal-error" style="color:var(--danger); margin-top:16px; display:none;"></div>
             </div>
-
-            <div id="auth-modal-error" style="color:var(--danger); margin-top:16px; display:none;"></div>
         </div>
     </div>
 

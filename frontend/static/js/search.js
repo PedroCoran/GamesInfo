@@ -36,7 +36,7 @@ const Search = {
             this.handleKeyboard(e);
         });
 
-        // Fecha sugestoes ao clicar fora
+        // Fecha sugestoes ao clicar fora (mas nao ao clicar em uma sugestao)
         document.addEventListener('click', (e) => {
             if (!this.input.contains(e.target) && !this.suggestionsContainer.contains(e.target)) {
                 this.hideSuggestions();

@@ -41,7 +41,7 @@ function initNav() {
     });
 }
 
-// Alternar menu de autenticacao (dropdown)
+// Alternar menu de autenticacao
 function toggleAuthMenu() {
     const menu = document.getElementById('auth-menu');
     if (menu) {
@@ -82,7 +82,7 @@ function initMain() {
     // Verifica se o usuario esta autenticado
     checkAuth();
 
-    // Se nao autenticado, mostra menu inicial
+    // Se nao autenticado, mostra a pagina Menu
     if (!isAuthenticated) {
         document.getElementById('view-menu').classList.add('active');
     } else {
@@ -117,7 +117,7 @@ async function checkAuth() {
 // Atualizar exibicao do usuario
 function updateUserDisplay(name) {
     const label = document.getElementById('user-label');
-    if (label) label.textContent = name ? 'Olá, ' + name : 'Visitante';
+    if (label) label.textContent = name ? 'Ola, ' + name : 'Visitante';
     const input = document.getElementById('user-name');
     if (input) input.value = name || '';
 }
@@ -128,7 +128,7 @@ async function doLogin() {
     const password = document.getElementById('login-password').value;
 
     if (!username || !password) {
-        showLoginError('Nome de usuário e senha são obrigatórios');
+        showLoginError('Nome de usuario e senha sao obrigatorios');
         return;
     }
 
@@ -137,9 +137,8 @@ async function doLogin() {
         isAuthenticated = true;
         currentUser = response;
         updateUserDisplay(response.username);
-        document.getElementById('view-auth').style.display = 'none';
+        document.getElementById('auth-modal').style.display = 'none';
         document.getElementById('view-library').classList.add('active');
-        document.getElementById('auth-menu').style.display = 'none';
         await loadLibrary();
         showToast('Login realizado com sucesso', 'success');
     } catch (error) {
@@ -152,7 +151,7 @@ async function doLoginFromModal() {
     const password = document.getElementById('modal-login-password').value;
 
     if (!username || !password) {
-        showLoginErrorFromModal('Nome de usuário e senha são obrigatórios');
+        showLoginErrorFromModal('Nome de usuario e senha sao obrigatorios');
         return;
     }
 
@@ -161,9 +160,8 @@ async function doLoginFromModal() {
         isAuthenticated = true;
         currentUser = response;
         updateUserDisplay(response.username);
-        document.getElementById('view-auth').style.display = 'none';
-        document.getElementById('view-library').classList.add('active');
         document.getElementById('auth-modal').style.display = 'none';
+        document.getElementById('view-library').classList.add('active');
         await loadLibrary();
         showToast('Login realizado com sucesso', 'success');
     } catch (error) {
@@ -177,7 +175,7 @@ async function doRegister() {
     const confirm = document.getElementById('reg-password-confirm').value;
 
     if (!username || username.length < 3) {
-        showLoginError('Nome de usuário deve ter pelo menos 3 caracteres');
+        showLoginError('Nome de usuario deve ter pelo menos 3 caracteres');
         return;
     }
     if (!password || password.length < 6) {
@@ -185,7 +183,7 @@ async function doRegister() {
         return;
     }
     if (password !== confirm) {
-        showLoginError('As senhas não coincidem');
+        showLoginError('As senhas nao coincidem');
         return;
     }
 
@@ -204,7 +202,7 @@ async function doRegisterFromModal() {
     const confirm = document.getElementById('modal-reg-password-confirm').value;
 
     if (!username || username.length < 3) {
-        showLoginErrorFromModal('Nome de usuário deve ter pelo menos 3 caracteres');
+        showLoginErrorFromModal('Nome de usuario deve ter pelo menos 3 caracteres');
         return;
     }
     if (!password || password.length < 6) {
@@ -212,7 +210,7 @@ async function doRegisterFromModal() {
         return;
     }
     if (password !== confirm) {
-        showLoginErrorFromModal('As senhas não coincidem');
+        showLoginErrorFromModal('As senhas nao coincidem');
         return;
     }
 
