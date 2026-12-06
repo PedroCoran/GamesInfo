@@ -1,8 +1,18 @@
 ﻿# -*- coding: utf-8 -*-
-"""Servico de pesquisa de jogos do GamesInfo."""
+"""Servico de pesquisa de jogos do GamesInfo.
+
+Integra tres fontes de dados para pesquisa inteligente de jogos:
+1. RAWG API - Fonte secundaria
+2. IGDB API - Fonte principal
+3. TheGamesDB API - Fonte complementar
+
+Implementa cache em memoria para pesquisas repetidas e controle de requisicoes
+para evitar sobrecarregar as APIs externas.
+"""
 
 import requests
 import re
+import time
 from config import Config
 
 
@@ -150,6 +160,34 @@ LOCAL_GAMES_DB = [
 ]
 
 
+# Cache em memoria para pesquisas repetidas (evita requisicoes desnecessarias)
+_search_cache = {}
+_cache_ttl = Config.CACHE_TTL_SECONDS if hasattr(Config, 'CACHE_TTL_SECONDS') else 86400
+
+
+def _get_from_cache(query):
+    """Retorna resultado do cache se ainda nao expirou."""
+    query_key = query.lower().strip()
+    if query_key in _search_cache:
+        data, timestamp = _search_cache[query_key]
+        if time.time() - timestamp < _cache_ttl:
+            return data
+        else:
+            del _search_cache[query_key]
+    return None
+
+
+def _save_to_cache(query, data):
+    """Salva resultado no cache."""
+    query_key = query.lower().strip()
+    _search_cache[query_key] = (data, time.time())
+    # Limita o tamanho do cache para nao crescer indefinidamente
+    if len(_search_cache) > 100:
+        # Remove o mais antigo
+        oldest_key = min(_search_cache.keys(), key=lambda k: _search_cache[k][1])
+        del _search_cache[oldest_key]
+
+
 def sanitize_query(query):
     if not query:
         return ""
@@ -158,6 +196,7 @@ def sanitize_query(query):
 
 
 def search_local_games(query, limit=10):
+    """Busca jogos no banco local baseado na consulta."""
     if not query or len(query) < Config.SEARCH_MIN_LENGTH:
         return []
 
@@ -193,7 +232,27 @@ def search_local_games(query, limit=10):
     return [game for _, game in results[:limit]]
 
 
+def _format_rawg_game(item):
+    """Formata resultado da API RAWG para formato padrao."""
+    return {
+        "id": "rawg_" + str(item.get("id")),
+        "name": item.get("name", "Desconhecido"),
+        "slug": item.get("slug", ""),
+        "release_date": item.get("released"),
+        "developer": ", ".join([d.get("name", "") for d in item.get("developers", [])]),
+        "publisher": ", ".join([p.get("name", "") for p in item.get("publishers", [])]),
+        "genre": ", ".join([g.get("name", "") for g in item.get("genres", [])]),
+        "platforms": [p.get("platform", {}).get("name", "") for p in item.get("platforms", [])],
+        "franchise": item.get("slug", ""),
+        "cover_url": item.get("background_image", "/static/images/placeholder.svg"),
+        "description": item.get("description_raw", "")[:200] if item.get("description_raw") else "",
+        "source": "rawg",
+        "rawg_id": item.get("id"),
+    }
+
+
 def search_rawg_games(query, limit=10):
+    """Busca jogos na API RAWG."""
     if not Config.RAWG_API_KEY:
         return []
 
@@ -209,44 +268,162 @@ def search_rawg_games(query, limit=10):
             data = response.json()
             results = []
             for item in data.get("results", []):
-                results.append({
-                    "id": "rawg_" + str(item.get("id")),
-                    "name": item.get("name", "Desconhecido"),
-                    "slug": item.get("slug", ""),
-                    "release_date": item.get("released"),
-                    "developer": ", ".join([d.get("name", "") for d in item.get("developers", [])]),
-                    "publisher": ", ".join([p.get("name", "") for p in item.get("publishers", [])]),
-                    "genre": ", ".join([g.get("name", "") for g in item.get("genres", [])]),
-                    "platforms": [p.get("platform", {}).get("name", "") for p in item.get("platforms", [])],
-                    "franchise": item.get("slug", ""),
-                    "cover_url": item.get("background_image", "/static/images/placeholder.svg"),
-                    "description": item.get("description_raw", "")[:200] if item.get("description_raw") else "",
-                    "source": "rawg",
-                    "rawg_id": item.get("id"),
-                })
+                results.append(_format_rawg_game(item))
             return results
     except Exception as e:
         print("Erro na busca RAWG: " + str(e))
     return []
 
 
+def _format_igdb_game(item):
+    """Formata resultado da API IGDB para formato padrao."""
+    platforms = item.get("platforms", [])
+    genres = item.get("genres", [])
+
+    return {
+        "id": "igdb_" + str(item.get("id")),
+        "name": item.get("name", "Desconhecido"),
+        "slug": item.get("slug", ""),
+        "release_date": item.get("first_release_date"),
+        "developer": "",
+        "publisher": item.get("involved_companies", [{}])[0].get("company", {}).get("name", "") if item.get("involved_companies") else "",
+        "genre": ", ".join([g.get("name", "") for g in genres]) if genres else "",
+        "platforms": [p.get("name", "") for p in platforms] if platforms else [],
+        "franchise": item.get("franchise", {}).get("name", "") if item.get("franchise") else "",
+        "cover_url": item.get("cover", {}).get("url", "/static/images/placeholder.svg").replace("t_thumb", "t_cover_big") if item.get("cover") else "/static/images/placeholder.svg",
+        "description": item.get("summary", "")[:200] if item.get("summary") else "",
+        "source": "igdb",
+        "igdb_id": item.get("id"),
+    }
+
+
+def search_igdb_games(query, limit=10):
+    """Busca jogos na API IGDB."""
+    if not Config.IGDB_CLIENT_ID or not Config.IGDB_CLIENT_SECRET:
+        return []
+
+    try:
+        # Primeiro obtem o token de acesso OAuth2
+        auth_url = "https://id.twitch.tv/oauth2/token"
+        auth_params = {
+            "client_id": Config.IGDB_CLIENT_ID,
+            "client_secret": Config.IGDB_CLIENT_SECRET,
+            "grant_type": "client_credentials",
+        }
+        auth_response = requests.post(auth_url, params=auth_params, timeout=10)
+
+        if auth_response.status_code != 200:
+            print("Erro na autenticacao IGDB: " + str(auth_response.status_code))
+            return []
+
+        auth_data = auth_response.json()
+        access_token = auth_data.get("access_token")
+
+        if not access_token:
+            print("Nenhum token de acesso obtido da IGDB")
+            return []
+
+        # Busca jogos usando a API IGDB
+        url = "https://api.igdb.com/v4/games"
+        headers = {
+            "Client-ID": Config.IGDB_CLIENT_ID,
+            "Authorization": "Bearer " + access_token,
+            "Accept": "application/json",
+        }
+
+        # Constrói a query GraphQL da IGDB
+        query_body = 'fields name, slug, first_release_date, involved_companies.company.name, genres.name, platforms.name, cover.url, summary; search "' + query + '"; limit ' + str(limit) + ';'
+
+        response = requests.post(url, headers=headers, data=query_body, timeout=10)
+
+        if response.status_code == 200:
+            data = response.json()
+            results = []
+            for item in data:
+                results.append(_format_igdb_game(item))
+            return results
+        else:
+            print("Erro na busca IGDB: " + str(response.status_code))
+            return []
+    except Exception as e:
+        print("Erro na busca IGDB: " + str(e))
+    return []
+
+
+def _format_thegamesdb_game(item):
+    """Formata resultado da API TheGamesDB para formato padrao."""
+    return {
+        "id": "tgdb_" + str(item.get("id")),
+        "name": item.get("game_name", "Desconhecido"),
+        "slug": item.get("slug", ""),
+        "release_date": item.get("release_date"),
+        "developer": item.get("developers", [{}])[0].get("name", "") if item.get("developers") else "",
+        "publisher": item.get("publishers", [{}])[0].get("name", "") if item.get("publishers") else "",
+        "genre": item.get("genre", ""),
+        "platforms": [p.get("name", "") for p in item.get("platforms", [])] if item.get("platforms") else [],
+        "franchise": "",
+        "cover_url": item.get("box_art", {}).get("filename", "/static/images/placeholder.svg") if item.get("box_art") else "/static/images/placeholder.svg",
+        "description": item.get("overview", "")[:200] if item.get("overview") else "",
+        "source": "thegamesdb",
+        "thegamesdb_id": item.get("id"),
+    }
+
+
+def search_thegamesdb_games(query, limit=10):
+    """Busca jogos na API TheGamesDB."""
+    if not Config.THEGAMESDB_API_KEY:
+        return []
+
+    try:
+        url = "https://api.thegamesdb.net/games"
+        headers = {
+            "apikey": Config.THEGAMESDB_API_KEY,
+            "Content-Type": "application/json",
+        }
+        params = {
+            "name": query,
+            "limit": limit,
+        }
+        response = requests.get(url, headers=headers, params=params, timeout=10)
+
+        if response.status_code == 200:
+            data = response.json()
+            results = []
+            for item in data.get("games", []):
+                results.append(_format_thegamesdb_game(item))
+            return results
+        else:
+            print("Erro na busca TheGamesDB: " + str(response.status_code))
+            return []
+    except Exception as e:
+        print("Erro na busca TheGamesDB: " + str(e))
+    return []
+
+
 def search_games(query, limit=10):
+    """Busca jogos usando todas as fontes disponiveis.
+
+    Estrategia:
+    1. Verifica cache primeiro
+    2. Tenta API RAWG (fonte principal)
+    3. Tenta API IGDB (fonte secundaria)
+    4. Tenta API TheGamesDB (fonte complementar)
+    5. Complementa com banco local
+    6. Remove duplicados por nome
+    """
     query = sanitize_query(query)
     if len(query) < Config.SEARCH_MIN_LENGTH:
         return []
 
+    # Verifica cache primeiro
+    cached = _get_from_cache(query)
+    if cached is not None:
+        return cached
+
     all_results = []
     seen_names = set()
 
-    # Busca local primeiro
-    local_results = search_local_games(query, limit)
-    for game in local_results:
-        name_key = game["name"].lower().strip()
-        if name_key not in seen_names:
-            seen_names.add(name_key)
-            all_results.append(game)
-
-    # Busca na API RAWG se disponível
+    # Busca em API RAWG primeiro
     external_results = search_rawg_games(query, limit)
     for game in external_results:
         name_key = game["name"].lower().strip()
@@ -254,11 +431,41 @@ def search_games(query, limit=10):
             seen_names.add(name_key)
             all_results.append(game)
 
+    # Busca em API IGDB
+    igdb_results = search_igdb_games(query, limit)
+    for game in igdb_results:
+        name_key = game["name"].lower().strip()
+        if name_key not in seen_names:
+            seen_names.add(name_key)
+            all_results.append(game)
+
+    # Busca em API TheGamesDB
+    tgdb_results = search_thegamesdb_games(query, limit)
+    for game in tgdb_results:
+        name_key = game["name"].lower().strip()
+        if name_key not in seen_names:
+            seen_names.add(name_key)
+            all_results.append(game)
+
+    # Complementa com banco local
+    local_results = search_local_games(query, limit)
+    for game in local_results:
+        name_key = game["name"].lower().strip()
+        if name_key not in seen_names:
+            seen_names.add(name_key)
+            all_results.append(game)
+
+    _search_cache[query.lower().strip()] = (all_results, time.time())
+
     return all_results[:limit]
 
 
 def get_game_by_id(game_id):
     if game_id.startswith("rawg_"):
+        return None
+    if game_id.startswith("igdb_"):
+        return None
+    if game_id.startswith("tgdb_"):
         return None
     for game in LOCAL_GAMES_DB:
         if game["id"] == game_id:

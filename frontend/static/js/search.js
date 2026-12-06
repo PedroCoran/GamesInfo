@@ -1,5 +1,6 @@
 /** GamesInfo - Busca Inteligente
  * Busca em tempo real com debounce, navegacao por teclado e sugestoes
+ * Integra API RAWG (principal), IGDB (secundaria) e TheGamesDB (complementar)
  */
 
 const Search = {

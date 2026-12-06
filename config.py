@@ -18,6 +18,7 @@ class Config:
     RAWG_API_KEY = os.environ.get("RAWG_API_KEY", None)
     IGDB_CLIENT_ID = os.environ.get("IGDB_CLIENT_ID", None)
     IGDB_CLIENT_SECRET = os.environ.get("IGDB_CLIENT_SECRET", None)
+    THEGAMESDB_API_KEY = os.environ.get("THEGAMESDB_API_KEY", None)
 
     SEARCH_DEBOUNCE_MS = 300
     SEARCH_MIN_LENGTH = 2
