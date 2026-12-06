@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GamesInfo - Jogo</title>
-    <link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg">
+    <link rel="icon" type="image/png" href="/static/images/jogos.png">
     <link rel="stylesheet" href="/static/css/main.css">
     <link rel="stylesheet" href="/static/css/components.css">
 </head>
 <body>
     <header class="top-bar">
         <div class="logo">
-            <img src="/static/images/logo.svg" alt="GamesInfo" class="logo-img">
+            <img src="/static/images/jogos.png" alt="GamesInfo" class="logo-img">
             <span class="logo-text">GamesInfo</span>
         </div>
         <a href="/" class="btn btn-secondary">Voltar</a>
@@ -37,7 +37,7 @@
                 </div>
                 <p id="game-description" class="game-desc"></p>
                 <div class="game-actions">
-                    <button class="btn btn-primary" onclick="refreshGameInfo()">Atualizar Informacoes</button>
+                    <button class="btn btn-primary" onclick="refreshGameInfo()">Atualizar Informações</button>
                     <button class="btn btn-danger" onclick="removeGameFromLibrary()">Remover da Biblioteca</button>
                 </div>
                 <div id="game-source-info" class="source-info"></div>
@@ -46,7 +46,7 @@
 
         <!-- Painel de Progresso -->
         <div class="progress-panel">
-            <h2 class="panel-title">Progresso de Conclusao</h2>
+            <h2 class="panel-title">Progresso de Conclusão</h2>
             <div class="progress-overall">
                 <div class="progress-header">
                     <span class="progress-label">Progresso Geral</span>
@@ -74,10 +74,10 @@
         <!-- Abas -->
         <div class="tabs-container">
             <div class="tabs">
-                <button class="tab-btn active" data-tab="overview">Visao Geral</button>
+                <button class="tab-btn active" data-tab="overview">Visão Geral</button>
                 <button class="tab-btn" data-tab="achievements">Conquistas</button>
                 <button class="tab-btn" data-tab="bosses">Chefes</button>
-                <button class="tab-btn" data-tab="notes">Anotacoes</button>
+                <button class="tab-btn" data-tab="notes">Anotações</button>
             </div>
 
             <!-- Aba: Visao Geral -->
@@ -101,8 +101,8 @@
                 </div>
                 <div id="add-achievement-form" class="add-form" style="display:none;">
                     <input type="text" id="new-ach-name" placeholder="Nome da conquista">
-                    <input type="text" id="new-ach-desc" placeholder="Descricao">
-                    <input type="text" id="new-ach-icon" placeholder="URL do icone (opcional)">
+                    <input type="text" id="new-ach-desc" placeholder="Descrição">
+                    <input type="text" id="new-ach-icon" placeholder="URL do ícone (opcional)">
                     <button class="btn btn-small btn-primary" onclick="addAchievement()">Salvar</button>
                     <button class="btn btn-small btn-secondary" onclick="hideAddAchievementForm()">Cancelar</button>
                 </div>
@@ -118,15 +118,15 @@
                     <div class="bosses-filter">
                         <button class="filter-btn active" data-filter="all">Todos</button>
                         <button class="filter-btn" data-filter="defeated">Derrotados</button>
-                        <button class="filter-btn" data-filter="undefeated">Nao Derrotados</button>
+                        <button class="filter-btn" data-filter="undefeated">Não Derrotados</button>
                     </div>
                     <button class="btn btn-small btn-primary" onclick="showAddBossForm()">Adicionar Chefe</button>
                 </div>
                 <div id="add-boss-form" class="add-form" style="display:none;">
                     <input type="text" id="new-boss-name" placeholder="Nome do chefe">
-                    <input type="text" id="new-boss-desc" placeholder="Descricao (opcional)">
+                    <input type="text" id="new-boss-desc" placeholder="Descrição (opcional)">
                     <input type="text" id="new-boss-image" placeholder="URL da imagem (opcional)">
-                    <input type="text" id="new-boss-notes" placeholder="Observacoes pessoais (opcional)">
+                    <input type="text" id="new-boss-notes" placeholder="Observações pessoais (opcional)">
                     <button class="btn btn-small btn-primary" onclick="addBoss()">Salvar</button>
                     <button class="btn btn-small btn-secondary" onclick="hideAddBossForm()">Cancelar</button>
                 </div>
@@ -137,9 +137,9 @@
 
             <!-- Aba: Anotacoes -->
             <div class="tab-content" id="tab-notes">
-                <h3>Anotacoes Pessoais</h3>
-                <textarea id="notes-content" placeholder="Suas anotacoes sobre este jogo..."></textarea>
-                <button class="btn btn-primary" onclick="saveNotes()">Salvar Anotacoes</button>
+                <h3>Anotações Pessoais</h3>
+                <textarea id="notes-content" placeholder="Suas anotações sobre este jogo..."></textarea>
+                <button class="btn btn-primary" onclick="saveNotes()">Salvar Anotações</button>
             </div>
         </div>
     </div>

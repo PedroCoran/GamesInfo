@@ -1,11 +1,12 @@
 /** GamesInfo - Controlador Principal
- * Navegacao entre views, nome do usuario, tema e inicializacao
+ * Navegacao entre views, autenticacao, nome do usuario, tema e inicializacao
  */
 
 let weights = { achievements: 50, bosses: 50 };
 let isAuthenticated = false;
+let currentUser = null;
 
-// Navegacao entre abas
+// ===== NAVEGACAO ENTRE VIEWS =====
 function initNav() {
     const buttons = document.querySelectorAll('.nav-item');
     const searchContainer = document.getElementById('search-container');
@@ -40,7 +41,7 @@ function initNav() {
     });
 }
 
-// Alternar menu de autenticacao
+// Alternar menu de autenticacao (dropdown)
 function toggleAuthMenu() {
     const menu = document.getElementById('auth-menu');
     if (menu) {
@@ -57,6 +58,23 @@ document.addEventListener('click', (e) => {
     }
 });
 
+// Abrir modal de autenticacao
+function showAuthModal(tab = 'login') {
+    const modal = document.getElementById('auth-modal');
+    if (modal) {
+        modal.style.display = 'flex';
+        switchAuthTabModal(tab);
+    }
+}
+
+// Fechar modal de autenticacao
+function hideAuthModal() {
+    const modal = document.getElementById('auth-modal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
 // Inicializacao da pagina principal
 function initMain() {
     initNav();
@@ -64,9 +82,14 @@ function initMain() {
     // Verifica se o usuario esta autenticado
     checkAuth();
 
-    // Carrega a biblioteca por default se autenticado
-    if (isAuthenticated && typeof loadLibrary === 'function') {
-        loadLibrary();
+    // Se nao autenticado, mostra menu inicial
+    if (!isAuthenticated) {
+        document.getElementById('view-menu').classList.add('active');
+    } else {
+        document.getElementById('view-library').classList.add('active');
+        if (typeof loadLibrary === 'function') {
+            loadLibrary();
+        }
     }
 }
 
@@ -76,22 +99,27 @@ async function checkAuth() {
         const response = await UserAPI.me();
         if (response.authenticated) {
             isAuthenticated = true;
+            currentUser = response;
             updateUserDisplay(response.username || response.userName);
-            document.getElementById('view-auth').style.display = 'none';
-            document.getElementById('view-library').classList.add('active');
-            if (typeof loadLibrary === 'function') {
-                loadLibrary();
-            }
         } else {
             isAuthenticated = false;
-            document.getElementById('view-library').classList.remove('active');
-            document.getElementById('view-auth').style.display = 'block';
+            currentUser = null;
+            document.getElementById('user-label').textContent = 'Visitante';
         }
     } catch (error) {
         console.error('Erro ao verificar autenticacao:', error);
         isAuthenticated = false;
-        document.getElementById('view-auth').style.display = 'block';
+        currentUser = null;
+        document.getElementById('user-label').textContent = 'Visitante';
     }
+}
+
+// Atualizar exibicao do usuario
+function updateUserDisplay(name) {
+    const label = document.getElementById('user-label');
+    if (label) label.textContent = name ? 'Olá, ' + name : 'Visitante';
+    const input = document.getElementById('user-name');
+    if (input) input.value = name || '';
 }
 
 // Funcoes de autenticacao
@@ -100,13 +128,14 @@ async function doLogin() {
     const password = document.getElementById('login-password').value;
 
     if (!username || !password) {
-        showLoginError('Nome de usuario e senha sao obrigatorios');
+        showLoginError('Nome de usuário e senha são obrigatórios');
         return;
     }
 
     try {
         const response = await UserAPI.login({ username, password });
         isAuthenticated = true;
+        currentUser = response;
         updateUserDisplay(response.username);
         document.getElementById('view-auth').style.display = 'none';
         document.getElementById('view-library').classList.add('active');
@@ -118,13 +147,37 @@ async function doLogin() {
     }
 }
 
+async function doLoginFromModal() {
+    const username = document.getElementById('modal-login-username').value.trim();
+    const password = document.getElementById('modal-login-password').value;
+
+    if (!username || !password) {
+        showLoginErrorFromModal('Nome de usuário e senha são obrigatórios');
+        return;
+    }
+
+    try {
+        const response = await UserAPI.login({ username, password });
+        isAuthenticated = true;
+        currentUser = response;
+        updateUserDisplay(response.username);
+        document.getElementById('view-auth').style.display = 'none';
+        document.getElementById('view-library').classList.add('active');
+        document.getElementById('auth-modal').style.display = 'none';
+        await loadLibrary();
+        showToast('Login realizado com sucesso', 'success');
+    } catch (error) {
+        showLoginErrorFromModal(error.message || 'Erro ao fazer login');
+    }
+}
+
 async function doRegister() {
     const username = document.getElementById('reg-username').value.trim();
     const password = document.getElementById('reg-password').value;
     const confirm = document.getElementById('reg-password-confirm').value;
 
     if (!username || username.length < 3) {
-        showLoginError('Nome de usuario deve ter pelo menos 3 caracteres');
+        showLoginError('Nome de usuário deve ter pelo menos 3 caracteres');
         return;
     }
     if (!password || password.length < 6) {
@@ -132,7 +185,7 @@ async function doRegister() {
         return;
     }
     if (password !== confirm) {
-        showLoginError('As senhas nao coincidem');
+        showLoginError('As senhas não coincidem');
         return;
     }
 
@@ -145,6 +198,33 @@ async function doRegister() {
     }
 }
 
+async function doRegisterFromModal() {
+    const username = document.getElementById('modal-reg-username').value.trim();
+    const password = document.getElementById('modal-reg-password').value;
+    const confirm = document.getElementById('modal-reg-password-confirm').value;
+
+    if (!username || username.length < 3) {
+        showLoginErrorFromModal('Nome de usuário deve ter pelo menos 3 caracteres');
+        return;
+    }
+    if (!password || password.length < 6) {
+        showLoginErrorFromModal('Senha deve ter pelo menos 6 caracteres');
+        return;
+    }
+    if (password !== confirm) {
+        showLoginErrorFromModal('As senhas não coincidem');
+        return;
+    }
+
+    try {
+        await UserAPI.register({ username, password });
+        showToast('Conta criada com sucesso! Faça login.', 'success');
+        switchAuthTabModal('login');
+    } catch (error) {
+        showLoginErrorFromModal(error.message || 'Erro ao criar conta');
+    }
+}
+
 async function logout() {
     try {
         await UserAPI.logout();
@@ -152,6 +232,7 @@ async function logout() {
         console.error('Erro no logout:', error);
     }
     isAuthenticated = false;
+    currentUser = null;
     sessionStorage.removeItem('gamesinfo-theme');
     document.getElementById('view-library').classList.remove('active');
     document.getElementById('view-auth').style.display = 'block';
@@ -160,12 +241,12 @@ async function logout() {
     showToast('Logout realizado', 'info');
 }
 
+// Alternar abas de autenticacao (pagina principal)
 function switchAuthTab(tab) {
     document.querySelectorAll('.auth-tab').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.auth-form').forEach(f => f.style.display = 'none');
 
     document.querySelector('.auth-tab[data-tab="' + tab + '"]')?.classList.add('active');
-    // Usar ID direto
     if (tab === 'login') {
         document.getElementById('auth-login').style.display = 'block';
         document.getElementById('auth-register').style.display = 'none';
@@ -176,8 +257,32 @@ function switchAuthTab(tab) {
     document.getElementById('auth-error').style.display = 'none';
 }
 
+// Alternar abas de autenticacao (modal)
+function switchAuthTabModal(tab) {
+    document.querySelectorAll('.auth-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.auth-form').forEach(f => f.style.display = 'none');
+
+    document.querySelector('.auth-tab[data-tab="' + tab + '"]')?.classList.add('active');
+    if (tab === 'login') {
+        document.getElementById('auth-modal-login').style.display = 'block';
+        document.getElementById('auth-modal-register').style.display = 'none';
+    } else {
+        document.getElementById('auth-modal-register').style.display = 'block';
+        document.getElementById('auth-modal-login').style.display = 'none';
+    }
+    document.getElementById('auth-modal-error').style.display = 'none';
+}
+
 function showLoginError(msg) {
     const el = document.getElementById('auth-error');
+    if (el) {
+        el.textContent = msg;
+        el.style.display = 'block';
+    }
+}
+
+function showLoginErrorFromModal(msg) {
+    const el = document.getElementById('auth-modal-error');
     if (el) {
         el.textContent = msg;
         el.style.display = 'block';
@@ -196,25 +301,6 @@ async function checkUserName() {
     }
 }
 
-function showWelcomeDialog() {
-    // Nao usado mais - o dialog de boas-vindas foi substituído pela tela de login
-}
-
-function confirmUserName() {
-    // Nao usado mais
-}
-
-async function saveUserNameDirect(name) {
-    try {
-        await UserAPI.saveSettings({ userName: name });
-        updateUserDisplay(name);
-        showToast('Nome salvo com sucesso', 'success');
-    } catch (error) {
-        console.error('Erro ao salvar nome:', error);
-        showToast('Erro ao salvar nome: ' + (error.message || 'Erro desconhecido'), 'error');
-    }
-}
-
 async function saveUserName() {
     const input = document.getElementById('user-name');
     if (!input) return;
@@ -222,12 +308,12 @@ async function saveUserName() {
     const name = input.value.trim();
 
     if (!name) {
-        showToast('Nome e obrigatorio', 'error');
+        showToast('Nome é obrigatório', 'error');
         return;
     }
 
     if (name.length > 50) {
-        showToast('Nome muito longo (maximo 50 caracteres)', 'error');
+        showToast('Nome muito longo (máximo 50 caracteres)', 'error');
         return;
     }
 
@@ -239,14 +325,6 @@ async function saveUserName() {
         console.error('Erro ao salvar nome:', error);
         showToast('Erro ao salvar nome: ' + (error.message || 'Erro desconhecido'), 'error');
     }
-}
-
-function updateUserDisplay(name) {
-    const label = document.getElementById('user-label');
-    if (label) label.textContent = name;
-
-    const input = document.getElementById('user-name');
-    if (input) input.value = name;
 }
 
 // Tema (cor principal)
@@ -257,7 +335,7 @@ function loadTheme() {
             setTheme(saved, false);
         }
     } catch (error) {
-        // sessionStorage pode nao estar disponível
+        // sessionStorage pode não estar disponível
     }
 }
 
@@ -276,7 +354,7 @@ function setTheme(theme, save = true) {
         try {
             sessionStorage.setItem('gamesinfo-theme', theme);
         } catch (error) {
-            // Ignora se sessionStorage nao estiver disponível
+            // Ignora se sessionStorage não estiver disponível
         }
     }
 }
@@ -311,7 +389,7 @@ async function createBackup() {
             showToast('Erro ao criar backup: ' + (response.error || 'desconhecido'), 'error');
         }
     } catch (error) {
-        showToast('Backup nao disponivel nesta versao', 'info');
+        showToast('Backup não disponível nesta versão', 'info');
     }
 }
 
@@ -345,7 +423,7 @@ async function addAchievement() {
     const gameId = parseInt(match[1]);
 
     if (!name) {
-        showToast('Nome da conquista e obrigatorio', 'error');
+        showToast('Nome da conquista é obrigatório', 'error');
         return;
     }
 
@@ -394,7 +472,7 @@ async function addBoss() {
     const gameId = parseInt(match[1]);
 
     if (!name) {
-        showToast('Nome do chefe e obrigatorio', 'error');
+        showToast('Nome do chefe é obrigatório', 'error');
         return;
     }
 
@@ -428,8 +506,13 @@ window.showAddBossForm = showAddBossForm;
 window.hideAddBossForm = hideAddBossForm;
 window.addBoss = addBoss;
 window.doLogin = doLogin;
+window.doLoginFromModal = doLoginFromModal;
 window.doRegister = doRegister;
+window.doRegisterFromModal = doRegisterFromModal;
 window.logout = logout;
 window.switchAuthTab = switchAuthTab;
+window.switchAuthTabModal = switchAuthTabModal;
 window.toggleAuthMenu = toggleAuthMenu;
+window.showAuthModal = showAuthModal;
+window.hideAuthModal = hideAuthModal;
 window.isAuthenticated = isAuthenticated;

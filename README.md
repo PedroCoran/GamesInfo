@@ -4,7 +4,7 @@ Sistema de acompanhamento pessoal de progresso em jogos eletronicos.
 
 ## Descricao
 
-O GamesInfo e uma plataforma desktop para organizar o progresso pessoal em jogos, permitindo acompanhar conquistas, chefes derrotados, progresso de conclusao e informacoes oficiais sobre cada jogo.
+O GamesInfo e uma plataforma desktop para organizar o progresso pessoal em jogos, permitindo acompanhar conquistas, chefes derrotados, progresso de conclusao e informacoes oficiais sobre cada jogo. Cada usuario tem sua propria conta com dados isolados e salvos no banco de dados.
 
 ## Tecnologias
 
@@ -12,6 +12,7 @@ O GamesInfo e uma plataforma desktop para organizar o progresso pessoal em jogos
 - **Back-end:** Python com Flask
 - **Banco de dados:** SQLite (com suporte a migracao futura para PostgreSQL)
 - **APIs externas:** RAWG (opcional), IGDB (opcional)
+- **Autenticacao:** Werkzeug security (senha hash), Flask sessions
 
 ## Estrutura do Projeto
 
@@ -24,18 +25,20 @@ GamesInfo/
 ├── .env.example            # Exemplo de variaveis de ambiente
 ├── backend/
 │   ├── database.py         # Gerenciamento SQLite
-│   ├── api/                # Rotas da API
-│   ├── services/           # Servicos de negocios
+│   ├── api/                # Rotas da API (jogos, biblioteca, conquistas, chefes, progresso, auth)
+│   ├── services/           # Servicos de negocios (pesquisa, informacoes)
 │   └── utils/              # Utilitarios
 ├── database/               # Banco de dados SQLite
 ├── frontend/
 │   ├── static/
-│   │   ├── css/            # Estilos
-│   │   ├── js/             # JavaScript
-│   │   └── images/         # Imagens
-│   └── templates/          # Templates HTML
+│   │   ├── css/            # Estilos (tema preto/branco/marrom)
+│   │   ├── js/             # JavaScript (API, biblioteca, busca, jogo, conquistas, chefes, progresso, principal)
+│   │   └── images/         # Imagens (jogos.png - icone principal)
+│   └── templates/          # Templates HTML (index, game)
+├── docs/                   # Documentacao completa
 ├── migrations/             # Migracoes de banco
-└── docs/                   # Documentacao completa
+└── test_app.py             # Testes automatizados
+├── test_search.py          # 100 testes de pesquisa
 ```
 
 ## Instalacao
@@ -57,18 +60,18 @@ GamesInfo/
 
 ## Funcionalidades
 
-- Busca inteligente de jogos com debounce
-- Biblioteca pessoal de jogos (adicao manual)
-- Informacoes automaticas de jogos (via API externa ou banco local)
-- Sistema de conquistas (usuario marca manualmente)
-- Sistema de chefes (usuario marca manualmente)
-- Calculo de progresso de conclusao (50% conquistas, 50% chefes)
-- Pagina individual de cada jogo
-- Backup do banco de dados
-- Tema preto, branco ou cinza
-- Pesquisa somente na aba Adicionar Jogos
-- Nome personalizado do usuario
-- Decoracoes discretas de Natal
+- **Autenticacao de usuarios:** Cadastro, login e logout com senha hash segura
+- **Biblioteca pessoal de jogos:** Adicao manual de jogos
+- **Pesquisa inteligente:** Busca por nome, plataforma, franquia com debounce
+- **Sistema de conquistas:** Usuario marca manualmente
+- **Sistema de chefes:** Usuario marca manualmente
+- **Calculo de progresso:** 50% conquistas, 50% chefes
+- **Pagina individual de cada jogo:** Informacoes completas
+- **Backup do banco de dados:** Backup automatico e manual
+- **Temas:** Preto, Branco (bege), Marrom
+- **Pesquisa somente na aba Adicionar Jogos**
+- **Nome personalizado do usuario:** Exibido no canto superior direito
+- **Pagina inicial (Menu):** Com opcoes de entrada e cadastro
 
 ## Documentacao
 

@@ -162,20 +162,31 @@ def search_local_games(query, limit=10):
         return []
 
     query_lower = query.lower()
+    query_words = [w for w in query_lower.split() if w]
     results = []
 
     for game in LOCAL_GAMES_DB:
         name_lower = game["name"].lower()
         franchise_lower = (game.get("franchise") or "").lower()
+        combined = name_lower + " " + franchise_lower
 
-        if query_lower in name_lower or query_lower in franchise_lower:
+        # Verifica se todas as palavras da consulta estao presentes
+        words_match = all(word in name_lower or word in franchise_lower for word in query_words)
+
+        if words_match:
             score = 0
-            if name_lower.startswith(query_lower):
+            # Pontuacao maior se todas as palavras estiverem no nome
+            if all(word in name_lower for word in query_words):
+                score += 20
+            # Pontuacao se alguma palavra estiver na franquia
+            if any(word in franchise_lower for word in query_words):
                 score += 10
+            # Pontuacao se o nome comecar com a primeira palavra
+            if query_words and name_lower.startswith(query_words[0]):
+                score += 10
+            # Pontuacao se a consulta completa estiver no nome
             if query_lower in name_lower:
                 score += 5
-            if franchise_lower and query_lower in franchise_lower:
-                score += 3
             results.append((score, game))
 
     results.sort(key=lambda x: x[0], reverse=True)

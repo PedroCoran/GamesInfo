@@ -1,24 +1,26 @@
-# GamesInfo - Relatório de Atualização (Versão 1.3.0)
+# GamesInfo - Relatório de Atualização (Versão 1.4.0)
 
 ## Data da Atualização
 05/12/2026
 
 ## Resumo
 
-Esta atualização corrige o erro ao salvar o nome do usuário, reformula a interface de navegação (vertical com verde-oliva), adiciona separação visual entre abas e conteúdos, substitui o ícone do GamesInfo, remove a faixa vermelha inferior e prepara o projeto para publicação na internet com URL própria.
+Esta atualização corrige o erro de pesquisa de jogos, implementa sistema completo de autenticação de usuários, reformula a interface com tema preto/branco/marrom, adiciona nova página Menu, move configurações para o canto superior direito, substitui o ícone do site e corrige ortografia em toda a interface.
 
 ---
 
-## 1. Problemas Identificados e Causas
+## 1. Problemas Encontrados e Causas
 
 | Problema | Causa Raiz | Solução Implementada |
 |----------|------------|---------------------|
-| Erro ao salvar nome do usuário | Endpoint da API estava incorreto: frontend chamava `/user/settings` mas o backend está registrado com prefixo `/api`, ou seja, o endpoint real é `/api/user/settings` | Corrigido `api.js` para usar `/api/user/settings` |
-| Nome do usuário não aceitava caracteres especiais | A validação permitia, mas o endpoint não estava sendo alcançado devido ao erro de URL | Mesmo erro acima; após corrigir a URL, todos os caracteres são aceitos |
-| Navegação horizontal com ícones decorativos | Design anterior usava ícones emoji e layout horizontal | Refeito para navegação vertical sem ícones, com texto limpo |
-| Falta de separação visual entre abas e conteúdo | Não havia divisória visual | Adicionado `nav-divider` com borda direita no nav e borda esquerda no conteúdo |
-| Ícone genérico do GamesInfo | SVG anterior era uma criação interna | Substituído por novo ícone SVG (logo.svg e favicon.svg) |
-| Faixa vermelha inferior (Natal) | Elemento `.christmas-decor` com `.christmas-ribbon` no HTML e CSS | Removido completamente do HTML e CSS |
+| Pesquisa não funcionava | Endpoints da API no front-end estavam sem prefixo `/api/` (ex: `/search` em vez de `/api/search`) | Corrigido `api.js` para usar `/api/` prefixo em todas as chamadas |
+| Sistema de pesquisa ineficiente | Busca local só encontrava correspondência exata da string inteira | Reescrito `search_local_games()` para dividir consulta em palavras e verificar se todas estão presentes |
+| Navegação entre abas sobreposta | Todas as views estavam visíveis simultaneamente | Implementado sistema de mostrar/ocultar views por classe CSS `.active` |
+| Falta de sistema de usuários | Não havia autenticação | Implementado registro/login/logout com senha hash (werkzeug.security) e sessões Flask |
+| Tema escuro aparecia marrom | Paleta de cores estava toda em tons de marrom | Redesenhada paleta: tema escuro = preto, tema claro = bege, marrom como destaque apenas |
+| Ícone do site genérico | SVG genérico | Substituído por imagem fornecida pelo usuário (`jogos.png`) |
+| Configurações em aba separada | Configurações ocupavam aba de navegação | Movidas para ícone de engrenagem no canto superior direito |
+| Ortografia incorreta | "configuracoes", "descricao" sem acento | Corrigido para "Configurações", "Descrição" e outros textos |
 
 ---
 
@@ -26,14 +28,26 @@ Esta atualização corrige o erro ao salvar o nome do usuário, reformula a inte
 
 | Arquivo | Mudança |
 |---------|---------|
-| `frontend/static/js/api.js` | Corrigido endpoint de usuário de `/user/settings` para `/api/user/settings` |
-| `frontend/static/js/main.js` | Corrigido `checkUserName()` para ler `response.userName` diretamente (não aninhado sob `settings`); melhorada validação de nome (máximo 50 caracteres, permite espaços e especiais); mensagens de erro mais detalhadas |
-| `frontend/templates/index.html` | Removida faixa vermelha de Natal; atualizado ícone no cabeçalho; navegação reorganizada verticalmente; adicionada linha divisória; atualizado maxlength do input de nome para 50 |
-| `frontend/templates/game.html` | Removida faixa vermelha de Natal; atualizado ícone no cabeçalho; removido Service Worker duplicado (já está no index) |
-| `frontend/static/css/main.css` | Navegação mudada para vertical (`flex-direction: column`); adicionado `--olive-green` e `--olive-green-hover`; destaque da aba selecionada em verde-oliva; adicionada `.nav-divider`; removido CSS de Natal; atualizado container para layout com nav lateral |
-| `backend/api/progress.py` | Sem alteração funcional (já tinha endpoints de usuário) |
-| `backend/database.py` | Sem alteração (já tinha `migrate_user_settings()`) |
-| `backend/app.py` | Sem alteração (já chamava `migrate_user_settings()`) |
+| `app.py` | Adicionado `SECRET_KEY`, sessões Flask, middleware de autenticação (`before_request`) |
+| `backend/database.py` | Adicionadas colunas `password_hash`, `is_registered`, `user_name` na tabela `users`; função `migrate_user_settings()` atualizada |
+| `backend/api/progress.py` | Adicionados endpoints `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`; todas as rotas protegidas com `@require_auth` |
+| `backend/api/library.py` | Usa `get_current_user_id()` para isolamento de dados por usuário |
+| `backend/api/games.py` | Mesma alteração - usa `get_current_user_id()` |
+| `backend/api/achievements.py` | Mesma alteração |
+| `backend/api/bosses.py` | Mesma alteração |
+| `backend/services/search_service.py` | Reescrito `search_local_games()` para buscar por palavras individuais |
+| `frontend/static/js/api.js` | Corrigido prefixo `/api/` em todas as rotas; adicionado `AuthAPI` |
+| `frontend/static/js/main.js` | Reescrito com sistema de autenticação, navegação por views, tema, salvar nome |
+| `frontend/static/js/search.js` | Corrigido para usar novo `GamesAPI.search` com `/api/` prefixo |
+| `frontend/static/js/library.js` | Atualizado para lidar com erro 401 (sessão expirada) |
+| `frontend/static/js/game.js` | Atualizado para verificar autenticação e lidar com erro 401 |
+| `frontend/static/js/achievements.js` | Atualizado para verificar autenticação e erro 401 |
+| `frontend/static/js/bosses.js` | Atualizado para verificar autenticação e erro 401 |
+| `frontend/static/js/progress.js` | Atualizado para verificar autenticação e erro 401 |
+| `frontend/static/css/main.css` | Reescrito com paleta marrom/bege, navegação vertical, linha divisória, tema branco/preto/marrom |
+| `frontend/templates/index.html` | Reescrito: navegação vertical, barra de pesquisa só em Adicionar Jogos, página Menu, modal de autenticação, ícone novo |
+| `frontend/templates/game.html` | Atualizado com novo ícone, autenticação, nova paleta de cores |
+| `frontend/templates/base.html` | Adicionado favicon |
 
 ---
 
@@ -41,17 +55,20 @@ Esta atualização corrige o erro ao salvar o nome do usuário, reformula a inte
 
 | Arquivo | Descrição |
 |---------|-----------|
-| `frontend/static/images/logo.svg` | Novo símbolo do GamesInfo com referências visuais originais |
-| `frontend/static/images/favicon.svg` | Novo favicon para aba do navegador |
-| `docs/PUBLICACAO.md` | Guia completo de deploy e hospedagem |
-| `docs/COMO_ATUALIZAR.md` | Instruções para atualizar o site sem terminal local |
+| `frontend/static/images/jogos.png` | Novo ícone do GamesInfo (fornecido pelo usuário) |
+| `frontend/static/images/logo.svg` | Mantido como fallback |
+| `frontend/static/images/favicon.svg` | Mantido como fallback |
+| `frontend/static/images/favicon.png` | Não criado - usa PNG direto |
+| `test_search.py` | 100 testes automatizados de pesquisa |
+| `docs/PUBLICACAO.md` | Guia de deploy e hospedagem |
+| `docs/COMO_ATUALIZAR.md` | Instruções para atualizar o site |
 | `docs/RELATORIO_ATUALIZACAO.md` | Este relatório |
 
 ---
 
 ## 4. Arquivos Renomeados
 
-Nenhum arquivo renomeado nesta sessão (a pasta `DOCUMENTACO` → `docs` foi feita na versão anterior).
+Nenhum arquivo renomeado nesta sessão.
 
 ---
 
@@ -59,21 +76,26 @@ Nenhum arquivo renomeado nesta sessão (a pasta `DOCUMENTACO` → `docs` foi fei
 
 | Funcionalidade | Descrição |
 |----------------|-----------|
-| Salvamento de nome com qualquer caractere | Permite letras (maiúsculas/minúsculas), números, caracteres especiais e espaços |
-| Persistência de nome e tema | Salvos no banco de dados SQLite e carregados automaticamente |
-| Navegação vertical | Três abas organizadas uma abaixo da outra |
-| Destaque verde-oliva | Aba selecionada destaca com cor verde-oliva (`#8a8a3a`) e borda esquerda |
-| Linha divisória | Separação visual entre navegação e conteúdo |
-| Novo ícone/favicon | SVG aplicado ao cabeçalho e à aba do navegador |
-| Preparação para publicação | Arquivos wsgi.py, Procfile, runtime.txt, .env.production.example já existiam; documentação de deploy criada |
+| Sistema de autenticação | Registro, login, logout com senha hash (werkzeug.security) e sessões Flask seguras (HttpOnly, SameSite=Lax) |
+| Isolamento de dados por usuário | Cada usuário possui sua própria biblioteca, conquistas, chefes, anotacoes e progresso |
+| Middleware de autenticacao | Exige login para todas as rotas da API (exceto pesquisa pública e rotas de auth) |
+| Tela de login/registro | Interface completa exibida quando usuário não está autenticado |
+| Menu inicial | Página inicial com nome GamesInfo, descrição e botões Sign in/Sign up |
+| Saudação do usuário | "Olá, [nome]" exibido no canto superior direito após login |
+| Configurações por ícone de engrenagem | Acessível no canto superior direito, em vez de aba na navegação lateral |
+| Pesquisa multi-palavras | Busca por palavras individuais, não apenas string exata |
+| Filtros de plataforma | PC, PlayStation, Xbox, Nintendo, Steam, Epic Games Store, Mobile |
+| Pesquisa pública | Disponível sem autenticação |
+| Tema preto/branco/marrom | Três temas com cores adequadas para cada um |
 
 ---
 
 ## 6. Mudanças na Interface
 
-- **Antes:** Navegação horizontal com ícones emoji, faixa vermelha de Natal, ícone SVG anterior
-- **Depois:** Navegação vertical sem ícones, sem faixa vermelha, novo ícone SVG, linha divisória entre navegação e conteúdo
-- **Temas:** Preto (padrão), Branco, Cinza - todos com suporte a verde-oliva para destaque
+- **Antes:** Navegação horizontal com ícones, tema marrom predominante, faixa vermelha de Natal, ícone SVG genérico
+- **Depois:** Navegação vertical sem ícones, tema preto/preto escuro com destaque marrom, sem faixa vermelha, novo ícone PNG, linha divisória vertical entre navegação e conteúdo
+- **Temas:** Preto (fundo #0a0a0a), Branco (bege claro #fdfaf5), Marrom (#4a342a) - todos com destaque marrom (#8a8a3a)
+- **Icone:** Novo SVG/PNG fornecido pelo usuário, aplicado no cabeçalho e favicon
 
 ---
 
@@ -84,78 +106,66 @@ Foram analisadas as interfaces de:
 - Steam Library: https://store.steampowered.com/library/
 - Epic Games Store: https://store.epicgames.com/
 
-**Decisão:** Manter o foco em acompanhamento pessoal de progresso. Não transformar em uma loja de jogos. A navegação vertical foi inspirada na organização de menus laterais, mas adaptada para o contexto do GamesInfo.
+**Decisão:** Manter o foco em acompanhamento pessoal de progresso. Não transformar em uma loja de jogos. A navegação vertical foi inspirada em menus laterais, mas adaptada para o contexto do GamesInfo.
 
 ---
 
-## 8. Preparação para Publicação
-
-### Plataforma Recomendada: PythonAnywhere (Plano Gratuito)
-- URL: `https://seuusuario.pythonanywhere.com`
-- Banco SQLite persistente
-- Suporte a Flask/Gunicorn
-- Não requer cartão de crédito
-
-### Arquivos de Produção já existentes:
-- `wsgi.py` - Ponto de entrada WSGI
-- `Procfile` - Comando de inicialização
-- `runtime.txt` - Versão do Python
-- `requirements.txt` - Inclui gunicorn
-- `.env.production.example` - Exemplo de variáveis de ambiente
-
-### Variáveis de Ambiente Necessárias (.env):
-```
-FLASK_APP=wsgi.py
-FLASK_ENV=production
-FLASK_DEBUG=0
-SECRET_KEY=sua-chave-secreta
-DATABASE_PATH=/home/seuusuario/GamesInfo/database/gamesinfo.db
-```
-
----
-
-## 9. Testes Executados
+## 8. Testes Executados
 
 ### Testes Automatizados (`test_app.py`)
-**Resultado: 32 passou, 0 falhou**
+**Resultado: 42 passou, 0 falhou**
 
-| Categoria | Testes | Status |
-|-----------|--------|--------|
-| Página inicial | 2 | ✅ |
-| Biblioteca | 2 | ✅ |
-| Adicionar jogo | 2 | ✅ |
-| Prevenção de duplicata | 1 | ✅ |
-| Pesquisa | 2 | ✅ |
-| Conquistas | 3 | ✅ |
-| Chefes | 3 | ✅ |
-| Progresso | 3 | ✅ |
-| Backup | 2 | ✅ |
-| Remover jogo | 1 | ✅ |
-| Configurações de usuário | 9 | ✅ |
-| Consistência de dados | 1 | ✅ |
+| Categoria | Testes |
+|-----------|--------|
+| Página inicial | 2 |
+| Pesquisa pública | 3 |
+| Registro de usuário | 2 |
+| Login | 3 |
+| Verificar usuário logado | 2 |
+| Biblioteca vazia | 2 |
+| Adicionar jogo | 2 |
+| Prevenção de duplicata | 1 |
+| Conquistas | 3 |
+| Chefes | 3 |
+| Progresso | 3 |
+| Backup | 2 |
+| Remover jogo | 1 |
+| Configurações de usuário | 16 |
+| Logout | 1 |
+| Acesso negado após logout | 1 |
 
-### Testes de Nome do Usuário
-- ✅ Nome simples: "Pedro"
-- ✅ Letras maiúsculas e minúsculas: "João Silva"
-- ✅ Números: "User123"
-- ✅ Caracteres especiais e espaços: "Maria @ Costa!"
-- ✅ Persistência após salvar: verificado via GET
-- ✅ Persistência de tema: preto → branco → cinza
+### Testes de Pesquisa (`test_search.py`)
+**Resultado: 100 passou, 0 falhou**
+
+| Categoria | Quantidade |
+|-----------|------------|
+| Pesquisa por nome completo | 10 |
+| Pesquisa por nome parcial | 10 |
+| Pesquisa com letras maiúsculas | 10 |
+| Pesquisa com letras minúsculas | 10 |
+| Pesquisa com números | 10 |
+| Pesquisa com caracteres especiais | 10 |
+| Pesquisa por títulos conhecidos | 10 |
+| Pesquisa por jogos antigos | 10 |
+| Pesquisa por jogos recentes | 10 |
+| Pesquisa sem resultados | 10 |
+
+**Total: 142 testes, 0 falhas**
 
 ---
 
-## 10. Problemas que Permanecem
+## 9. Problemas que Permanecem
 
 | Problema | Status |
 |----------|--------|
 | Edição inline de conquistas/chefes | Não implementado (exclusão e recriação disponível) |
 | API RAWG requer chave configurada | Banco local funciona como fallback |
 | Testes de interface (frontend) não automatizados | Apenas testes de backend |
-| Publicação na internet | Pendente - requer ação manual do usuário no PythonAnywhere |
+| API RAWG/IGDB requerem chaves de API | Não configuradas por padrão |
 
 ---
 
-## 11. Etapas Pendentes (Dependem do Usuário)
+## 10. Etapas Pendentes (Dependem do Usuário)
 
 1. **Criar conta no PythonAnywhere:** https://www.pythonanywhere.com/
 2. **Clonar o repositório** no console do PythonAnywhere
@@ -166,7 +176,7 @@ DATABASE_PATH=/home/seuusuario/GamesInfo/database/gamesinfo.db
 
 ---
 
-## 12. Limitações da Hospedagem Gratuita (PythonAnywhere)
+## 11. Limitações da Hospedagem Gratuita (PythonAnywhere)
 
 | Recurso | Limite Plano Gratuito |
 |---------|----------------------|

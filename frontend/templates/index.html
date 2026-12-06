@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GamesInfo - Minha Biblioteca</title>
-    <link rel="icon" type="image/svg+xml" href="/static/images/favicon.svg">
+    <title>GamesInfo</title>
+    <link rel="icon" type="image/png" href="/static/images/jogos.png">
     <link rel="stylesheet" href="/static/css/main.css">
     <link rel="stylesheet" href="/static/css/components.css">
 </head>
@@ -12,12 +12,14 @@
     <!-- Barra Superior -->
     <header class="top-bar">
         <div class="logo">
-            <img src="/static/images/logo.svg" alt="GamesInfo" class="logo-img">
+            <img src="/static/images/jogos.png" alt="GamesInfo" class="logo-img">
             <span class="logo-text">GamesInfo</span>
         </div>
         <div class="user-info">
             <span class="user-label" id="user-label">Visitante</span>
-            <button class="btn btn-small btn-secondary" id="user-menu-btn" onclick="toggleAuthMenu()">Conta</button>
+            <button class="btn btn-small btn-secondary" id="user-menu-btn" onclick="toggleAuthMenu()">
+                <svg class="gear-icon" viewBox="0 0 24 24"><path d="M12.5 8c-2.4 0-4.4 1.9-4.9 4.3-.7-.3-1.5-.7-2.4-.7-3.1 0-5.7 2.6-5.7 5.7s2.6 5.7 5.7 5.7c.8 0 1.6-.3 2.4-.7 2.5 2.4 5.7 4 8.9 4 3.1 0 5.7-2.6 5.7-5.7s-2.6-5.7-5.7-5.7c-.9 0-1.7.4-2.4.7.5-2.5-2.5-4.4-4.9-4.3zM12 10c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5z"/></svg>
+            </button>
             <div id="auth-menu" class="auth-menu" style="display:none;">
                 <div class="auth-menu-item" onclick="showLoginForm()">Entrar</div>
                 <div class="auth-menu-item" onclick="showRegisterForm()">Criar conta</div>
@@ -31,14 +33,14 @@
         <!-- Barra de Navegacao Principal (vertical) -->
         <nav class="main-nav">
             <ul class="nav-menu">
-                <li class="nav-item active" data-view="library">
+                <li class="nav-item active" data-view="menu">
+                    <span class="nav-text">Menu</span>
+                </li>
+                <li class="nav-item" data-view="library">
                     <span class="nav-text">Biblioteca</span>
                 </li>
                 <li class="nav-item" data-view="add-game">
                     <span class="nav-text">Adicionar Jogos</span>
-                </li>
-                <li class="nav-item" data-view="settings">
-                    <span class="nav-text">Configurações</span>
                 </li>
             </ul>
         </nav>
@@ -48,7 +50,20 @@
 
         <!-- Area Principal -->
         <main class="main-content">
-            <!-- Tela de autenticacao (mostrada quando nao logado) -->
+            <!-- Menu Principal -->
+            <section id="view-menu" class="view">
+                <div class="menu-page">
+                    <div class="menu-title">GamesInfo</div>
+                    <div class="menu-subtitle">Organize sua jornada pelos jogos, acompanhe suas conquistas, registre chefes derrotados e descubra quanto falta para completar seus jogos favoritos. Mantenha todo o seu progresso organizado em um só lugar.</div>
+                    <div class="auth-buttons">
+                        <button class="btn btn-primary signin" onclick="showAuthModal('login')">Sign in</button>
+                        <button class="btn btn-secondary signup" onclick="showAuthModal('register')">Sign up</button>
+                    </div>
+                    <div class="menu-footer">Desenvolvido por Pedro Julio Coran</div>
+                </div>
+            </section>
+
+            <!-- Tela de autenticacao (modal) -->
             <section id="view-auth" class="view" style="display:none;">
                 <div class="auth-card">
                     <div class="auth-tabs">
@@ -61,15 +76,15 @@
                         <h2>Bem-vindo de volta</h2>
                         <p>Entre com suas credenciais para acessar sua biblioteca.</p>
                         <div class="setting-row">
-                            <label for="login-username">Nome de usuario:</label>
-                            <input type="text" id="login-username" placeholder="Seu usuario">
+                            <label for="login-username">Nome de usuário:</label>
+                            <input type="text" id="login-username" placeholder="Seu usuário">
                         </div>
                         <div class="setting-row">
                             <label for="login-password">Senha:</label>
                             <input type="password" id="login-password" placeholder="Sua senha">
                         </div>
                         <button class="btn btn-primary" onclick="doLogin()">Entrar</button>
-                        <p class="auth-hint">Nao tem conta? Crie uma na aba "Criar conta".</p>
+                        <p class="auth-hint">Não tem conta? Crie uma em "Criar conta".</p>
                     </div>
 
                     <!-- Registro -->
@@ -77,19 +92,19 @@
                         <h2>Criar conta</h2>
                         <p>Crie sua conta para salvar seu progresso.</p>
                         <div class="setting-row">
-                            <label for="reg-username">Nome de usuario:</label>
-                            <input type="text" id="reg-username" placeholder="Escolha um usuario (min. 3 chars)">
+                            <label for="reg-username">Nome de usuário:</label>
+                            <input type="text" id="reg-username" placeholder="Escolha um usuário (mín. 3 caracteres)">
                         </div>
                         <div class="setting-row">
                             <label for="reg-password">Senha:</label>
-                            <input type="password" id="reg-password" placeholder="Min. 6 caracteres">
+                            <input type="password" id="reg-password" placeholder="Mín. 6 caracteres">
                         </div>
                         <div class="setting-row">
                             <label for="reg-password-confirm">Confirmar senha:</label>
                             <input type="password" id="reg-password-confirm" placeholder="Repita a senha">
                         </div>
                         <button class="btn btn-primary" onclick="doRegister()">Criar conta</button>
-                        <p class="auth-hint">Ja tem conta? Entre na aba "Entrar".</p>
+                        <p class="auth-hint">Já tem conta? Entre em "Entrar".</p>
                     </div>
 
                     <div id="auth-error" style="color:var(--danger); margin-top:16px; display:none;"></div>
@@ -97,7 +112,7 @@
             </section>
 
             <!-- Biblioteca -->
-            <section id="view-library" class="view active">
+            <section id="view-library" class="view">
                 <div class="page-header">
                     <h1 class="page-title">Minha Biblioteca</h1>
                     <button class="btn btn-secondary" onclick="refreshLibrary()">Atualizar</button>
@@ -127,69 +142,58 @@
                         <div id="search-loading" class="search-loading" style="display:none;">Carregando...</div>
                         <div id="search-suggestions" class="search-suggestions"></div>
                     </div>
-                    <p class="search-help">Dica: Digite o nome do jogo para ver sugestoes em tempo real.</p>
-                </div>
-            </section>
-
-            <!-- Configuracoes -->
-            <section id="view-settings" class="view">
-                <div class="page-header">
-                    <h1 class="page-title">Configurações</h1>
-                </div>
-
-                <div class="settings-card">
-                    <h3>Nome do Usuario</h3>
-                    <p>Seu nome aparece no canto superior direito do site.</p>
-                    <div class="setting-row">
-                        <label for="user-name">Nome:</label>
-                        <input type="text" id="user-name" maxlength="50" placeholder="Digite seu nome">
-                        <button class="btn btn-small btn-primary" onclick="saveUserName()">Salvar</button>
-                    </div>
-                </div>
-
-                <div class="settings-card">
-                    <h3>Cor Principal do Site</h3>
-                    <p>Escolha a cor de destaque da interface.</p>
-                    <div class="theme-options">
-                        <label class="theme-option">
-                            <input type="radio" name="theme" value="black" onclick="setTheme('black')">
-                            <span class="theme-color color-black"></span>
-                            <span>Preto</span>
-                        </label>
-                        <label class="theme-option">
-                            <input type="radio" name="theme" value="white" onclick="setTheme('white')">
-                            <span class="theme-color color-white"></span>
-                            <span>Branco</span>
-                        </label>
-                        <label class="theme-option">
-                            <input type="radio" name="theme" value="brown" onclick="setTheme('brown')">
-                            <span class="theme-color color-brown"></span>
-                            <span>Marrom</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="settings-card">
-                    <h3>Pesos de Progresso</h3>
-                    <p>Ajusta como o progresso geral e calculado.</p>
-                    <div class="setting-row">
-                        <label>Peso das Conquistas (%)</label>
-                        <input type="number" id="weight-achievements" min="0" max="100" value="50">
-                    </div>
-                    <div class="setting-row">
-                        <label>Peso dos Chefes (%)</label>
-                        <input type="number" id="weight-bosses" min="0" max="100" value="50">
-                    </div>
-                    <button class="btn btn-primary" onclick="saveWeights()">Salvar Pesos</button>
-                </div>
-
-                <div class="settings-card">
-                    <h3>Backup do Banco</h3>
-                    <p>Crie um backup dos seus dados para seguranca.</p>
-                    <button class="btn btn-secondary" onclick="createBackup()">Criar Backup</button>
+                    <p class="search-help">Dica: Digite o nome do jogo para ver sugestões em tempo real.</p>
                 </div>
             </section>
         </main>
+    </div>
+
+    <!-- Modal de autenticacao -->
+    <div id="auth-modal" class="auth-modal">
+        <div class="auth-modal-content">
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTabModal('login')">Entrar</button>
+                <button class="auth-tab" onclick="switchAuthTabModal('register')">Criar conta</button>
+            </div>
+
+            <!-- Login -->
+            <div id="auth-modal-login" class="auth-form active">
+                <h2>Bem-vindo de volta</h2>
+                <p>Entre com suas credenciais para acessar sua biblioteca.</p>
+                <div class="auth-input-row">
+                    <label for="modal-login-username">Nome de usuário:</label>
+                    <input type="text" id="modal-login-username" placeholder="Seu usuário">
+                </div>
+                <div class="auth-input-row">
+                    <label for="modal-login-password">Senha:</label>
+                    <input type="password" id="modal-login-password" placeholder="Sua senha">
+                </div>
+                <button class="btn btn-primary" onclick="doLoginFromModal()">Entrar</button>
+                <p class="auth-hint">Não tem conta? Crie uma em "Criar conta".</p>
+            </div>
+
+            <!-- Registro -->
+            <div id="auth-modal-register" class="auth-form" style="display:none;">
+                <h2>Criar conta</h2>
+                <p>Crie sua conta para salvar seu progresso.</p>
+                <div class="auth-input-row">
+                    <label for="modal-reg-username">Nome de usuário:</label>
+                    <input type="text" id="modal-reg-username" placeholder="Escolha um usuário (mín. 3 caracteres)">
+                </div>
+                <div class="auth-input-row">
+                    <label for="modal-reg-password">Senha:</label>
+                    <input type="password" id="modal-reg-password" placeholder="Mín. 6 caracteres">
+                </div>
+                <div class="auth-input-row">
+                    <label for="modal-reg-password-confirm">Confirmar senha:</label>
+                    <input type="password" id="modal-reg-password-confirm" placeholder="Repita a senha">
+                </div>
+                <button class="btn btn-primary" onclick="doRegisterFromModal()">Criar conta</button>
+                <p class="auth-hint">Já tem conta? Entre em "Entrar".</p>
+            </div>
+
+            <div id="auth-modal-error" style="color:var(--danger); margin-top:16px; display:none;"></div>
+        </div>
     </div>
 
     <script src="/static/js/api.js"></script>

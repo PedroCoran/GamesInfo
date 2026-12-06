@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Testes automatizados do GamesInfo."""
+"""Testes automatizados do GamesInfo - Versão 1.4.0 com autenticação."""
 
 import os
 import sys
 import tempfile
 import json
+import time
 
 # Adiciona o diretorio raiz ao path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,7 +15,7 @@ from app import create_app
 
 
 def test_app():
-    """Executa testes basicos da aplicacao."""
+    """Executa testes automatizados do GamesInfo com autenticacao."""
     # Cria um banco temporario para testes
     db_fd, db_path = tempfile.mkstemp(suffix='.db')
     os.environ['DATABASE_PATH'] = db_path
@@ -36,57 +37,75 @@ def test_app():
             failed += 1
             print("  [FAIL] " + name + (" - " + detail if detail else ""))
 
-    print("\n=== Testes do GamesInfo ===\n")
+    print("\n=== Testes do GamesInfo v1.4.0 ===\n")
 
-    # Teste 1: Página inicial (publica)
+    # ============================================================
+    # TESTE 1: Pagina inicial (publica)
+    # ============================================================
     print("1. Pagina inicial")
     resp = client.get('/')
     check("Status 200", resp.status_code == 200, str(resp.status_code))
     check("Contem GamesInfo", b'GamesInfo' in resp.data)
 
-    # Teste 2: Pesquisa (publica)
-    print("\n2. Pesquisa (publica)")
+    # ============================================================
+    # TESTE 2: Pesquisa publica (sem autenticacao)
+    # ============================================================
+    print("\n2. Pesquisa publica (sem autenticacao)")
     resp = client.get('/api/search?q=zelda')
     data = resp.get_json()
     check("Status 200", resp.status_code == 200)
     check("Retorna resultados", data.get('total', 0) > 0)
+    check("Tem resultados", len(data.get('results', [])) > 0)
 
-    # Teste 3: Registro de usuario
+    # ============================================================
+    # TESTE 3: Registro de usuario
+    # ============================================================
     print("\n3. Registro de usuario")
+    import time
+    test_username = f"testuser_{int(time.time())}"
     resp = client.post('/api/auth/register', json={
-        'username': 'testuser',
+        'username': test_username,
         'password': 'testpass123'
     })
     data = resp.get_json()
-    check("Registro 201", resp.status_code == 201, str(resp.status_code))
+    check("Registro 201", resp.status_code == 201, str(resp.status_code) + " - " + str(data))
     check("Retorna user_id", data.get('user_id') is not None)
+    check("Retorna username", data.get('username') == test_username)
 
-    # Teste 4: Login
+    # ============================================================
+    # TESTE 4: Login
+    # ============================================================
     print("\n4. Login")
     resp = client.post('/api/auth/login', json={
-        'username': 'testuser',
+        'username': test_username,
         'password': 'testpass123'
     })
     data = resp.get_json()
     check("Login 200", resp.status_code == 200, str(resp.status_code))
     check("Retorna user_id", data.get('user_id') is not None)
-    check("Retorna username", data.get('username') == 'testuser')
+    check("Retorna username", data.get('username') == test_username)
 
-    # Teste 5: Verificar usuario logado
+    # ============================================================
+    # TESTE 5: Verificar usuario logado
+    # ============================================================
     print("\n5. Verificar usuario logado")
     resp = client.get('/api/auth/me')
     data = resp.get_json()
     check("GET /auth/me 200", resp.status_code == 200)
     check("Autenticado", data.get('authenticated') is True)
 
-    # Teste 6: Biblioteca vazia (autenticado)
+    # ============================================================
+    # TESTE 6: Biblioteca vazia (autenticado)
+    # ============================================================
     print("\n6. Biblioteca vazia")
     resp = client.get('/api/library')
     data = resp.get_json()
     check("Status 200", resp.status_code == 200)
     check("Lista vazia", data.get('total') == 0)
 
-    # Teste 7: Adicionar jogo
+    # ============================================================
+    # TESTE 7: Adicionar jogo
+    # ============================================================
     print("\n7. Adicionar jogo")
     resp = client.post('/api/library', json={
         'external_id': 'local_1',
@@ -128,7 +147,7 @@ def test_app():
     data = resp.get_json()
     check("Lista conquistas", data.get('total') == 1)
 
-    # Marcar como concluída
+    # Marcar como concluida
     ach_id = data['achievements'][0]['id']
     resp = client.put('/api/achievements/' + str(ach_id), json={'is_completed': 1})
     check("Marca como concluída", resp.status_code == 200)
@@ -173,7 +192,7 @@ def test_app():
 
     # Teste 14: Configuracoes de usuario (nome e tema)
     print("\n14. Configuracoes de Usuario")
-    
+
     resp = client.get('/api/user/settings')
     data = resp.get_json()
     check("GET settings inicial 200", resp.status_code == 200)
