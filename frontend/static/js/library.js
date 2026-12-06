@@ -32,7 +32,7 @@ async function loadLibrary() {
         if (error.message && error.message.includes('401')) {
             grid.innerHTML = '<p style="color:var(--danger);">Sessao expirada. Faça login novamente.</p>';
         } else {
-            grid.innerHTML = '<p style="color:var(--danger);">Erro ao carregar biblioteca</p>';
+            grid.innerHTML = '<p style="color:var(--text-muted);">Nenhum jogo registrado pelo usuario!!!</p>';
         }
     }
 }

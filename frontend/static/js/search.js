@@ -134,7 +134,8 @@ const Search = {
             if (response.game_id) {
                 // Busca informacoes detalhadas
                 await GamesAPI.fetchGameInfo(response.game_id, game.id, game.source || 'local');
-                showToast(game.name + ' adicionado a biblioteca!', 'success');
+                // Notificacao de sucesso "Jogo registrado!" com texto amarelo, top-right, 3s, animacao suave
+                showToastRegistered(game.name);
                 // Recarrega biblioteca se estiver na view correta
                 if (typeof loadLibrary === 'function') {
                     loadLibrary();
@@ -204,6 +205,27 @@ const Search = {
         return div.innerHTML;
     },
 };
+
+// Notificacao de jogo registrado: texto amarelo, top-right da pagina Adicionar Jogos, 3 segundos, animacao suave
+function showToastRegistered(gameName) {
+    const container = document.getElementById('toast-container') || createToastContainerRegistered();
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-registered';
+    toast.textContent = 'Jogo registrado!';
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+function createToastContainerRegistered() {
+    const container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container toast-container-top';
+    document.body.appendChild(container);
+    return container;
+}
 
 // Inicializa quando o DOM estiver pronto
 document.addEventListener('DOMContentLoaded', () => {

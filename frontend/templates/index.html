@@ -7,6 +7,7 @@
     <link rel="icon" type="image/png" href="/static/images/jogos.png">
     <link rel="stylesheet" href="/static/css/main.css">
     <link rel="stylesheet" href="/static/css/components.css">
+    <link rel="stylesheet" href="/static/css/config_styles.css">
 </head>
 <body>
     <!-- Barra Superior -->
@@ -16,7 +17,7 @@
             <span class="logo-text">GamesInfo</span>
         </div>
         <div class="user-info">
-            <span class="user-label" id="user-label">Visitante</span>
+            <span class="user-label" id="user-label">Olá, Visitante</span>
         </div>
     </header>
 
@@ -33,6 +34,10 @@
                 <li class="nav-item" data-view="add-game">
                     <span class="nav-text">Adicionar Jogos</span>
                 </li>
+                <li class="nav-item" data-view="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Configurações</span>
+                </li>
             </ul>
         </nav>
 
@@ -41,14 +46,14 @@
 
         <!-- Area Principal -->
         <main class="main-content">
-            <!-- Menu Principal -->
+            <!-- Pagina Menu -->
             <section id="view-menu" class="view active">
                 <div class="menu-page">
                     <div class="menu-title">GamesInfo</div>
                     <div class="menu-subtitle">Organize sua jornada pelos jogos, acompanhe suas conquistas, registre chefes derrotados e descubra quanto falta para completar seus jogos favoritos. Mantenha todo o seu progresso organizado em um só lugar.</div>
                     <div class="auth-buttons">
-                        <button class="btn btn-primary signin" onclick="showAuthModal('login')">Sign in</button>
-                        <button class="btn btn-secondary signup" onclick="showAuthModal('register')">Sign up</button>
+                        <button class="btn btn-primary signin-btn" onclick="showAuthModal('login')">Sign in</button>
+                        <button class="btn btn-secondary signup-btn" onclick="showAuthModal('register')">Sign up</button>
                     </div>
                     <div class="menu-footer">Desenvolvido por Pedro Julio Coran</div>
                 </div>
@@ -59,10 +64,11 @@
                 <div class="page-header">
                     <h1 class="page-title">Biblioteca</h1>
                     <button class="btn btn-secondary" onclick="refreshLibrary()">Atualizar</button>
+                    <span id="library-total" class="library-count">0 jogos</span>
                 </div>
                 <div id="library-empty" class="empty-state" style="display:none;">
                     <div class="empty-icon"></div>
-                    <h3>Nenhum jogo selecionado pelo usuário ainda!</h3>
+                    <h3>Nenhum jogo registrado pelo usuário!!!</h3>
                     <p>Vá em "Adicionar Jogos" para começar.</p>
                 </div>
                 <div id="library-grid" class="library-grid">
@@ -81,10 +87,94 @@
                 <div class="search-section">
                     <div class="search-container">
                         <input type="text" id="search-input" placeholder="Digite o nome do jogo aqui" autocomplete="off">
-                        <div id="search-loading" class="search-loading" style="display:none;"></div>
+                        <div id="search-loading" class="search-loading" style="display:none;">Buscando...</div>
                         <div id="search-suggestions" class="search-suggestions"></div>
                     </div>
                     <p class="search-help">Dica: Digite o nome do jogo para ver sugestões em tempo real.</p>
+                </div>
+            </section>
+
+            <!-- Configuracoes -->
+            <section id="view-settings" class="view">
+                <div class="page-header">
+                    <h1 class="page-title">Configuracoes</h1>
+                </div>
+
+                <div class="settings-tabs">
+                    <div class="tab-btn active" data-tab="theme">Tema</div>
+                    <div class="tab-btn" data-tab="import-export">Importar e Exportar</div>
+                </div>
+
+                <!-- Tema -->
+                <div id="tab-theme" class="tab-content active">
+                    <div class="settings-card">
+                        <h3>Personalizacao do Tema</h3>
+                        <p>Escolha a aparencia do site. A preferencia sera salva para sua conta.</p>
+                        <div class="theme-options">
+                            <div class="theme-option" id="theme-option-black" onclick="selectTheme('black')">
+                                <div class="theme-preview" style="background: linear-gradient(135deg, #0a0a0a, #141414);"></div>
+                                <div class="theme-info">
+                                    <div class="theme-name">Preto</div>
+                                    <div class="theme-desc">Tema escuro padrao</div>
+                                </div>
+                                <div class="theme-check" id="theme-check-black">✓</div>
+                            </div>
+                            <div class="theme-option" id="theme-option-white" onclick="selectTheme('white')">
+                                <div class="theme-preview" style="background: linear-gradient(135deg, #fdfaf5, #f0e6d9);"></div>
+                                <div class="theme-info">
+                                    <div class="theme-name">Branco</div>
+                                    <div class="theme-desc">Tema claro (bege)</div>
+                                </div>
+                                <div class="theme-check" id="theme-check-white">✓</div>
+                            </div>
+                            <div class="theme-option" id="theme-option-brown" onclick="selectTheme('brown')">
+                                <div class="theme-preview" style="background: linear-gradient(135deg, #4a342a, #5a4234);"></div>
+                                <div class="theme-info">
+                                    <div class="theme-name">Marrom</div>
+                                    <div class="theme-desc">Tema marrom medio</div>
+                                </div>
+                                <div class="theme-check" id="theme-check-brown">✓</div>
+                            </div>
+                        </div>
+                        <p class="theme-hint" id="theme-hint">Tema aplicado: <span id="theme-current">Preto</span></p>
+
+                    <div class="setting-row" style="margin-top:24px;">
+                        <label>Nome de exibicao:</label>
+                        <input type="text" id="user-name-settings" placeholder="Seu nome para exibicao" maxlength="50">
+                        <button class="btn btn-primary btn-small" onclick="saveUserNameFromSettings()">Salvar</button>
+                    </div>
+                    </div>
+                </div>
+
+                <!-- Importar e Exportar -->
+                <div id="tab-import-export" class="tab-content">
+                    <div class="settings-card">
+                        <h3>Importar e Exportar Dados</h3>
+                        <p>Faça backup e restaure seus dados do GamesInfo.</p>
+
+                        <div class="import-export-actions" style="display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap;">
+                            <button class="btn btn-primary" onclick="exportData()">
+                                <span>📤</span> Exportar Dados
+                            </button>
+                            <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">
+                                <span>📥</span> Importar Dados
+                            </button>
+                            <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importData(this)">
+                        </div>
+
+                        <div id="import-export-status" style="margin-top:16px; padding:12px; border-radius:var(--radius); display:none;"></div>
+
+                        <div class="settings-card" style="margin-top:20px;">
+                            <h3>Sobre a Importacao</h3>
+                            <ul style="color:var(--text-secondary); font-size:13px; line-height:1.6; margin-left:20px;">
+                                <li>O arquivo JSON deve conter os dados da biblioteca do GamesInfo.</li>
+                                <li>Senhas, tokens e credenciais nunca são importados.</li>
+                                <li>Jogos duplicados (mesmo external_id) são ignorados.</li>
+                                <li>Sua biblioteca atual é preservada — nada é apagado automaticamente.</li>
+                                <li>A importacao e validada no backend antes de salvar.</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             </section>
         </main>
@@ -103,8 +193,8 @@
                 <h2>Entrar</h2>
                 <p>Entre com suas credenciais para acessar sua biblioteca.</p>
                 <div class="auth-input-row">
-                    <label for="modal-login-username">Nome de usuário:</label>
-                    <input type="text" id="modal-login-username" placeholder="Seu usuário">
+                    <label for="modal-login-username">Nome de usuario:</label>
+                    <input type="text" id="modal-login-username" placeholder="Seu usuario">
                 </div>
                 <div class="auth-input-row">
                     <label for="modal-login-password">Senha:</label>
@@ -122,12 +212,12 @@
                 <h2>Criar conta</h2>
                 <p>Crie sua conta para salvar seu progresso.</p>
                 <div class="auth-input-row">
-                    <label for="modal-reg-username">Nome de usuário:</label>
-                    <input type="text" id="modal-reg-username" placeholder="Escolha um usuário (mín. 3 caracteres)">
+                    <label for="modal-reg-username">Nome de usuario:</label>
+                    <input type="text" id="modal-reg-username" placeholder="Escolha um usuario (min. 3 caracteres)">
                 </div>
                 <div class="auth-input-row">
                     <label for="modal-reg-password">Senha:</label>
-                    <input type="password" id="modal-reg-password" placeholder="Mín. 6 caracteres">
+                    <input type="password" id="modal-reg-password" placeholder="Min. 6 caracteres">
                 </div>
                 <div class="auth-input-row">
                     <label for="modal-reg-password-confirm">Confirmar senha:</label>
