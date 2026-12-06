@@ -405,7 +405,10 @@ function loadSettingsUI() {
     }
 }
 
-// Exportar dados (biblioteca do usuario em JSON)
+// Trigger import file selector
+function triggerImport() {
+    document.getElementById('import-file').click();
+}
 async function exportData() {
     if (!isAuthenticated) {
         showToast('Faça login para exportar seus dados', 'error');
