@@ -42,11 +42,140 @@ function initMain() {
 
     // Sem sistema de contas - mostra a pagina Menu por padrao
     document.getElementById('view-menu').classList.add('active');
+
+    // Inicializa busca no cabeçalho
+    initHeaderSearch();
+}
+
+// Busca no cabeçalho
+function initHeaderSearch() {
+    const input = document.getElementById('header-search-input');
+    const suggestionsContainer = document.getElementById('header-search-suggestions');
+    const loadingContainer = document.getElementById('header-search-loading');
+    let debounceTimer = null;
+    let abortController = null;
+
+    if (!input || !suggestionsContainer) return;
+
+    input.addEventListener('input', (e) => {
+        clearTimeout(debounceTimer);
+        const query = e.target.value.trim();
+
+        if (query.length < 2) {
+            suggestionsContainer.style.display = 'none';
+            return;
+        }
+
+        if (abortController) {
+            abortController.abort();
+        }
+        abortController = new AbortController();
+
+        loadingContainer.style.display = 'block';
+
+        debounceTimer = setTimeout(async () => {
+            try {
+                const response = await GamesAPI.search(query);
+                const items = response.results || [];
+                renderHeaderSuggestions(items);
+                loadingContainer.style.display = 'none';
+            } catch (error) {
+                console.error('Erro na busca do cabeçalho:', error);
+                loadingContainer.style.display = 'none';
+                if (error.name === 'AbortError') return;
+            }
+        }, 300);
+    });
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            suggestionsContainer.style.display = 'none';
+            input.value = '';
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !suggestionsContainer.contains(e.target)) {
+            suggestionsContainer.style.display = 'none';
+        }
+    });
+
+    function renderHeaderSuggestions(items) {
+        suggestionsContainer.innerHTML = '';
+        if (!items || items.length === 0) {
+            suggestionsContainer.innerHTML =
+                '<div class="suggestion-item" style="cursor:default; color: var(--text-muted); padding: 10px 14px;">Nenhum jogo encontrado</div>';
+            suggestionsContainer.style.display = 'block';
+            return;
+        }
+        items.forEach((game) => {
+            const item = document.createElement('div');
+            item.className = 'suggestion-item';
+            const cover = game.cover_url || '/static/images/placeholder.svg';
+            const meta = [];
+            if (game.release_date) meta.push(game.release_date);
+            if (game.platforms && game.platforms.length) meta.push(game.platforms.join(', '));
+            item.innerHTML =
+                '<img src="' + cover + '" class="suggestion-cover" alt="Capa de ' + escapeHtml(game.name) + '" onerror="this.src=\'/static/images/placeholder.svg\'">' +
+                '<div class="suggestion-info">' +
+                '<div class="suggestion-name">' + escapeHtml(game.name) + '</div>' +
+                '<div class="suggestion-meta">' + meta.join('  |  ') + '</div>' +
+                '</div>';
+            item.addEventListener('click', () => {
+                input.value = game.name;
+                suggestionsContainer.style.display = 'none';
+                addGameToLibraryFromHeader(game);
+            });
+            suggestionsContainer.appendChild(item);
+        });
+        suggestionsContainer.style.display = 'block';
+    }
+
+    async function addGameToLibraryFromHeader(game) {
+        try {
+            const response = await LibraryAPI.addGame({
+                external_id: game.id,
+                name: game.name,
+                slug: game.slug,
+                source: game.source || 'global',
+                cover_url: game.cover_url,
+                release_date: game.release_date,
+                developer: game.developer,
+                publisher: game.publisher,
+                genre: game.genre,
+                platforms: game.platforms || [],
+                franchise: game.franchise,
+                official_site: game.official_site || '',
+                trailer_url: game.trailer_url || '',
+                description: game.description || '',
+                source_info: game.source_info || {},
+            });
+            if (response.game_id) {
+                showToast(game.name + ' adicionado à biblioteca!', 'success');
+                if (typeof loadLibrary === 'function') {
+                    loadLibrary();
+                }
+            }
+        } catch (error) {
+            if (error.message && error.message.includes('ja esta na biblioteca')) {
+                showToast('Este jogo já está na sua biblioteca', 'warning');
+            } else {
+                showToast('Erro ao adicionar jogo', 'error');
+            }
+        }
+    }
 }
 
 // Atualizar exibicao do usuario (removido - sem sistema de contas)
 function updateUserDisplay(name) {
     // Nao ha mais identificacao de usuario
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
 }
 
 // Tema (cor principal) - funciona sem autenticacao via localStorage
@@ -156,7 +285,7 @@ async function createBackup() {
             showToast('Erro ao criar backup: ' + (response.error || 'desconhecido'), 'error');
         }
     } catch (error) {
-        showToast('Backup não disponível nesta versao', 'info');
+        showToast('Backup não disponível nesta versão', 'info');
     }
 }
 
@@ -190,7 +319,7 @@ async function addAchievement() {
     const gameId = parseInt(match[1]);
 
     if (!name) {
-        showToast('Nome da conquista é obrigatorio', 'error');
+        showToast('Nome da conquista é obrigatório', 'error');
         return;
     }
 
@@ -239,7 +368,7 @@ async function addBoss() {
     const gameId = parseInt(match[1]);
 
     if (!name) {
-        showToast('Nome do chefe é obrigatorio', 'error');
+        showToast('Nome do chefe é obrigatório', 'error');
         return;
     }
 

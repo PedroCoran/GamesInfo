@@ -11,9 +11,22 @@
 <body>
     <!-- Barra Superior -->
     <header class="top-bar">
-        <div class="logo">
-            <img src="/static/images/jogos.png" alt="GamesInfo" class="logo-img">
-            <span class="logo-text">GamesInfo</span>
+        <div class="header-content">
+            <div class="logo">
+                <img src="/static/images/jogos.png" alt="GamesInfo" class="logo-img">
+                <div class="title-slogan">
+                    <span class="logo-text">GamesInfo</span>
+                    <span class="slogan">Um site para quem gosta de ser bem informado sobre jogos!</span>
+                </div>
+            </div>
+            <div class="header-search">
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="header-search-input" placeholder="Pesquisar jogos..." autocomplete="off">
+                    <div id="header-search-loading" class="search-loading" style="display:none;">Buscando...</div>
+                    <div id="header-search-suggestions" class="search-suggestions"></div>
+                </div>
+            </div>
         </div>
     </header>
 
@@ -28,7 +41,7 @@
                     <span class="nav-text">Biblioteca</span>
                 </li>
                 <li class="nav-item" data-view="settings" style="margin-top: auto;">
-                    <span class="nav-text">Configuracoes</span>
+                    <span class="nav-text">Configurações</span>
                 </li>
             </ul>
         </nav>
@@ -64,7 +77,7 @@
             <!-- Biblioteca -->
             <section id="view-library" class="view">
                 <div class="page-header centered">
-                    <h1 class="page-title centered">Biblioteca</h1>
+                    <h1 class="page-title centered library-title">Biblioteca</h1>
                     <button class="btn btn-secondary" onclick="refreshLibrary()">Atualizar</button>
                 </div>
                 <!-- Mensagem de biblioteca vazia, centralizada abaixo do titulo -->
@@ -81,7 +94,7 @@
             <!-- Configuracoes -->
             <section id="view-settings" class="view">
                 <div class="page-header centered">
-                    <h1 class="page-title centered">Configuracoes</h1>
+                    <h1 class="page-title centered">Configurações</h1>
                 </div>
 
                 <div class="settings-tabs">
@@ -91,35 +104,39 @@
                 <!-- Tema -->
                 <div id="tab-theme" class="tab-content active">
                     <div class="settings-card">
-                        <h3>Personalizacao do Tema</h3>
-                        <p>Escolha a aparencia do site.</p>
-                        <div class="theme-options">
-                            <div class="theme-option" id="theme-option-black" onclick="selectTheme('black')">
-                                <div class="theme-preview" style="background: linear-gradient(135deg, #0a0a0a, #141414);"></div>
-                                <div class="theme-info">
-                                    <div class="theme-name">Preto</div>
-                                    <div class="theme-desc">Tema escuro padrao</div>
+                        <div class="theme-layout">
+                            <div class="theme-options">
+                                <div class="theme-option" id="theme-option-black" onclick="selectTheme('black')">
+                                    <div class="theme-preview" style="background: linear-gradient(135deg, #0a0a0a, #141414);"></div>
+                                    <div class="theme-info">
+                                        <div class="theme-name">Preto</div>
+                                        <div class="theme-desc">Tema escuro padrao</div>
+                                    </div>
+                                    <div class="theme-check" id="theme-check-black">✓</div>
                                 </div>
-                                <div class="theme-check" id="theme-check-black">✓</div>
+                                <div class="theme-option" id="theme-option-white" onclick="selectTheme('white')">
+                                    <div class="theme-preview" style="background: linear-gradient(135deg, #fdfaf5, #f0e6d9);"></div>
+                                    <div class="theme-info">
+                                        <div class="theme-name">Branco</div>
+                                        <div class="theme-desc">Tema claro (bege)</div>
+                                    </div>
+                                    <div class="theme-check" id="theme-check-white">✓</div>
+                                </div>
+                                <div class="theme-option" id="theme-option-brown" onclick="selectTheme('brown')">
+                                    <div class="theme-preview" style="background: linear-gradient(135deg, #4a342a, #5a4234);"></div>
+                                    <div class="theme-info">
+                                        <div class="theme-name">Marrom</div>
+                                        <div class="theme-desc">Tema marrom medio</div>
+                                    </div>
+                                    <div class="theme-check" id="theme-check-brown">✓</div>
+                                </div>
                             </div>
-                            <div class="theme-option" id="theme-option-white" onclick="selectTheme('white')">
-                                <div class="theme-preview" style="background: linear-gradient(135deg, #fdfaf5, #f0e6d9);"></div>
-                                <div class="theme-info">
-                                    <div class="theme-name">Branco</div>
-                                    <div class="theme-desc">Tema claro (bege)</div>
-                                </div>
-                                <div class="theme-check" id="theme-check-white">✓</div>
-                            </div>
-                            <div class="theme-option" id="theme-option-brown" onclick="selectTheme('brown')">
-                                <div class="theme-preview" style="background: linear-gradient(135deg, #4a342a, #5a4234);"></div>
-                                <div class="theme-info">
-                                    <div class="theme-name">Marrom</div>
-                                    <div class="theme-desc">Tema marrom medio</div>
-                                </div>
-                                <div class="theme-check" id="theme-check-brown">✓</div>
+                            <div class="theme-description">
+                                <h3>Personalização do Tema</h3>
+                                <p>Escolha a aparência do site.</p>
+                                <p class="theme-hint" id="theme-hint">Tema aplicado: <span id="theme-current" style="color:#8FA6B8;">Preto</span></p>
                             </div>
                         </div>
-                        <p class="theme-hint" id="theme-hint">Tema aplicado: <span id="theme-current" style="color:#8FA6B8;">Preto</span></p>
                     </div>
                 </div>
             </section>

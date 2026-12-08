@@ -54,7 +54,7 @@ def add_to_library():
     name = data.get("name", "").strip()
 
     if not name:
-        return jsonify({"error": "Nome do jogo e obrigatorio"}), 400
+        return jsonify({"error": "Nome do jogo é obrigatório"}), 400
 
     conn = get_connection()
 
@@ -64,7 +64,7 @@ def add_to_library():
     ).fetchone()
     if existing:
         conn.close()
-        return jsonify({"error": "Jogo ja esta na biblioteca", "game_id": existing["id"]}), 409
+        return jsonify({"error": "Jogo já está na biblioteca", "game_id": existing["id"]}), 409
 
     try:
         cursor = conn.execute("""

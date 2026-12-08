@@ -55,7 +55,7 @@ def add_achievement(game_id):
     name = data.get("name", "").strip()
 
     if not name:
-        return jsonify({"error": "Nome da conquista e obrigatorio"}), 400
+        return jsonify({"error": "Nome da conquista é obrigatório"}), 400
 
     conn = get_connection()
     game = conn.execute(

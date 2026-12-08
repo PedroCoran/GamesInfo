@@ -58,7 +58,7 @@ def fetch_game_info(game_id):
     source = data.get("source", "local")
 
     if not external_id:
-        return jsonify({"error": "external_id e obrigatorio"}), 400
+        return jsonify({"error": "external_id é obrigatório"}), 400
 
     try:
         info = get_game_info(external_id, source=source)

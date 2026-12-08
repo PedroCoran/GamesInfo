@@ -133,7 +133,7 @@ const Search = {
             });
 
             if (response.game_id) {
-                showToast(game.name + ' adicionado a biblioteca!', 'success');
+                showToast(game.name + ' adicionado à biblioteca!', 'success');
                 // Recarrega biblioteca se estiver na view correta
                 if (typeof loadLibrary === 'function') {
                     loadLibrary();
@@ -141,7 +141,7 @@ const Search = {
             }
         } catch (error) {
             if (error.message && error.message.includes('ja esta na biblioteca')) {
-                showToast('Este jogo ja esta na sua biblioteca', 'warning');
+                showToast('Este jogo já está na sua biblioteca', 'warning');
             } else {
                 showToast('Erro ao adicionar jogo', 'error');
             }

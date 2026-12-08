@@ -55,7 +55,7 @@ def add_boss(game_id):
     name = data.get("name", "").strip()
 
     if not name:
-        return jsonify({"error": "Nome do chefe e obrigatorio"}), 400
+        return jsonify({"error": "Nome do chefe é obrigatório"}), 400
 
     conn = get_connection()
     game = conn.execute(

@@ -26,7 +26,7 @@ async function loadLibrary() {
         });
     } catch (error) {
         console.error('Erro ao carregar biblioteca:', error);
-        grid.innerHTML = '<p style="color:var(--text-muted);">Nenhum jogo registrado pelo usuario!!!</p>';
+        grid.innerHTML = '<p style="color:#9370DB;">Nenhum jogo registrado pelo usuário!!!</p>';
     }
 }
 
