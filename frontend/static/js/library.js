@@ -44,9 +44,11 @@ function createGameCard(game) {
             <img src="${cover}" alt="Capa de ${escapeHtml(game.name)}" onerror="this.src='/static/images/placeholder.svg'">
         </div>
         <div class="game-card-info">
-            <div class="game-card-name">${escapeHtml(game.name)}</div>
-            ${game.release_date ? '<div class="game-card-meta">' + escapeHtml(game.release_date) + '</div>' : ''}
-            ${game.developer ? '<div class="game-card-meta">' + escapeHtml(game.developer) + '</div>' : ''}
+            <div class="game-card-header">
+                <div class="game-card-name">${escapeHtml(game.name)}</div>
+                ${game.release_date ? '<div class="game-card-date">' + escapeHtml(game.release_date) + '</div>' : ''}
+            </div>
+            ${game.description ? '<div class="game-card-summary">' + escapeHtml(game.description) + '</div>' : ''}
         </div>
     `;
 
