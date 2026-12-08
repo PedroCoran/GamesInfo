@@ -19,6 +19,13 @@ class Config:
     IGDB_CLIENT_ID = os.environ.get("IGDB_CLIENT_ID", None)
     IGDB_CLIENT_SECRET = os.environ.get("IGDB_CLIENT_SECRET", None)
     THEGAMESDB_API_KEY = os.environ.get("THEGAMESDB_API_KEY", None)
+    STEAM_API_KEY = os.environ.get("STEAM_API_KEY", None)
+
+    # Wikidata nao requer chave de API
+    WIKIDATA_API_URL = "https://www.wikidata.org/w/api.php"
+    WIKIDATA_SPARQL_URL = "https://query.wikidata.org/sparql"
+
+    STEAM_STORE_API_URL = "https://store.steampowered.com/api"
 
     SEARCH_DEBOUNCE_MS = 300
     SEARCH_MIN_LENGTH = 2

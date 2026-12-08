@@ -36,8 +36,6 @@ def search():
 @games_bp.route("/games/<int:game_id>", methods=["GET"])
 def get_game(game_id):
     user_id = get_current_user_id()
-    if not user_id:
-        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     game = conn.execute(
@@ -54,8 +52,6 @@ def get_game(game_id):
 @games_bp.route("/games/<int:game_id>/info", methods=["POST"])
 def fetch_game_info(game_id):
     user_id = get_current_user_id()
-    if not user_id:
-        return jsonify({"error": "Autenticacao requerida"}), 401
 
     data = request.get_json(silent=True) or {}
     external_id = data.get("external_id", "")

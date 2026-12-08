@@ -1,6 +1,6 @@
-/** GamesInfo - Busca Inteligente
+/** GamesInfo - Busca Inteligente Global
  * Busca em tempo real com debounce, navegacao por teclado e sugestoes
- * Integra API RAWG (principal), IGDB (secundaria) e TheGamesDB (complementar)
+ * Integra API Wikidata (principal), IGDB (secundaria) e Steam (complementar)
  */
 
 const Search = {
@@ -10,6 +10,7 @@ const Search = {
     debounceTimer: null,
     currentIndex: -1,
     items: [],
+    abortController: null,
 
     init() {
         this.input = document.getElementById('search-input');
@@ -26,6 +27,12 @@ const Search = {
                 this.hideSuggestions();
                 return;
             }
+
+            // Cancela requisicao pendente
+            if (this.abortController) {
+                this.abortController.abort();
+            }
+            this.abortController = new AbortController();
 
             this.showLoading();
             this.debounceTimer = setTimeout(() => {
@@ -54,11 +61,10 @@ const Search = {
         } catch (error) {
             console.error('Erro na busca:', error);
             this.hideLoading();
-            if (error.message && error.message.includes('401')) {
-                this.showError('Sessao expirada. Faça login novamente.');
-            } else {
-                this.showError('Erro ao buscar jogos. Verifique sua conexao.');
+            if (error.name === 'AbortError') {
+                return; // Requisicao cancelada, nao mostra erro
             }
+            this.showError('Erro ao buscar jogos. Verifique sua conexao.');
         }
     },
 
@@ -81,8 +87,8 @@ const Search = {
             const cover = game.cover_url || '/static/images/placeholder.svg';
             const meta = [];
             if (game.release_date) meta.push(game.release_date);
-            if (game.franchise) meta.push(game.franchise);
             if (game.platforms && game.platforms.length) meta.push(game.platforms.join(', '));
+            if (game.source) meta.push(game.source);
 
             item.innerHTML =
                 '<img src="' + cover + '" class="suggestion-cover" alt="Capa de ' + this.escapeHtml(game.name) + '" onerror="this.src=\'/static/images/placeholder.svg\'">' +
@@ -102,15 +108,8 @@ const Search = {
         this.input.value = game.name;
         this.hideSuggestions();
 
-        // Redireciona ou adiciona o jogo dependendo da pagina
-        const path = window.location.pathname;
-        if (path === '/' || path.endsWith('/index.html')) {
-            // Na pagina principal, adiciona a biblioteca
-            this.addGameToLibrary(game);
-        } else {
-            // Na pagina do jogo, apenas mostra um toast
-            showToast('Jogo selecionado: ' + game.name, 'info');
-        }
+        // Adiciona o jogo diretamente à biblioteca
+        this.addGameToLibrary(game);
     },
 
     async addGameToLibrary(game) {
@@ -119,7 +118,7 @@ const Search = {
                 external_id: game.id,
                 name: game.name,
                 slug: game.slug,
-                source: game.source || 'local',
+                source: game.source || 'global',
                 cover_url: game.cover_url,
                 release_date: game.release_date,
                 developer: game.developer,
@@ -129,13 +128,12 @@ const Search = {
                 franchise: game.franchise,
                 official_site: game.official_site || '',
                 trailer_url: game.trailer_url || '',
+                description: game.description || '',
+                source_info: game.source_info || {},
             });
 
             if (response.game_id) {
-                // Busca informacoes detalhadas
-                await GamesAPI.fetchGameInfo(response.game_id, game.id, game.source || 'local');
-                // Notificacao de sucesso "Jogo registrado!" com texto amarelo, top-right, 3s, animacao suave
-                showToastRegistered(game.name);
+                showToast(game.name + ' adicionado a biblioteca!', 'success');
                 // Recarrega biblioteca se estiver na view correta
                 if (typeof loadLibrary === 'function') {
                     loadLibrary();
@@ -205,27 +203,6 @@ const Search = {
         return div.innerHTML;
     },
 };
-
-// Notificacao de jogo registrado: texto amarelo, top-right da pagina Adicionar Jogos, 3 segundos, animacao suave
-function showToastRegistered(gameName) {
-    const container = document.getElementById('toast-container') || createToastContainerRegistered();
-    const toast = document.createElement('div');
-    toast.className = 'toast toast-registered';
-    toast.textContent = 'Jogo registrado!';
-    container.appendChild(toast);
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
-    }, 3000);
-}
-
-function createToastContainerRegistered() {
-    const container = document.createElement('div');
-    container.id = 'toast-container';
-    container.className = 'toast-container toast-container-top';
-    document.body.appendChild(container);
-    return container;
-}
 
 // Inicializa quando o DOM estiver pronto
 document.addEventListener('DOMContentLoaded', () => {

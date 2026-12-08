@@ -1,5 +1,5 @@
 ﻿# -*- coding: utf-8 -*-
-"""API de chefes de jogos."""
+"""API de chefes de jogos (sem sistema de contas)."""
 
 from flask import Blueprint, request, jsonify
 from backend.database import get_connection
@@ -12,8 +12,6 @@ bosses_bp = Blueprint("bosses", __name__)
 @bosses_bp.route("/games/<int:game_id>/bosses", methods=["GET"])
 def get_bosses(game_id):
     user_id = get_current_user_id()
-    if not user_id:
-        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     game = conn.execute(
@@ -52,8 +50,6 @@ def get_bosses(game_id):
 @bosses_bp.route("/games/<int:game_id>/bosses", methods=["POST"])
 def add_boss(game_id):
     user_id = get_current_user_id()
-    if not user_id:
-        return jsonify({"error": "Autenticacao requerida"}), 401
 
     data = request.get_json(silent=True) or {}
     name = data.get("name", "").strip()
@@ -92,8 +88,6 @@ def add_boss(game_id):
 @bosses_bp.route("/bosses/<int:boss_id>", methods=["PUT"])
 def toggle_boss(boss_id):
     user_id = get_current_user_id()
-    if not user_id:
-        return jsonify({"error": "Autenticacao requerida"}), 401
 
     data = request.get_json(silent=True) or {}
     is_defeated = data.get("is_defeated", 1)
@@ -138,8 +132,6 @@ def toggle_boss(boss_id):
 @bosses_bp.route("/bosses/<int:boss_id>", methods=["DELETE"])
 def delete_boss(boss_id):
     user_id = get_current_user_id()
-    if not user_id:
-        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     boss = conn.execute("""

@@ -1,10 +1,10 @@
 ﻿# -*- coding: utf-8 -*-
-"""Servico de pesquisa de jogos do GamesInfo.
+"""Servico de pesquisa de jogos global do GamesInfo.
 
 Integra tres fontes de dados para pesquisa inteligente de jogos:
-1. RAWG API - Fonte secundaria
-2. IGDB API - Fonte principal
-3. TheGamesDB API - Fonte complementar
+1. Wikidata - Fonte principal (busca de entidades por nome)
+2. IGDB API - Fonte secundaria (informacoes detalhadas de jogos)
+3. Steam Web API / Steam Store - Fonte complementar (catalogo da Steam)
 
 Implementa cache em memoria para pesquisas repetidas e controle de requisicoes
 para evitar sobrecarregar as APIs externas.
@@ -14,7 +14,6 @@ import requests
 import re
 import time
 from config import Config
-
 
 LOCAL_GAMES_DB = [
     {
@@ -195,85 +194,154 @@ def sanitize_query(query):
     return query.strip()
 
 
-def search_local_games(query, limit=10):
-    """Busca jogos no banco local baseado na consulta."""
-    if not query or len(query) < Config.SEARCH_MIN_LENGTH:
-        return []
+# ============================================================================
+# WIKIDATA INTEGRACAO
+# ============================================================================
 
-    query_lower = query.lower()
-    query_words = [w for w in query_lower.split() if w]
-    results = []
-
-    for game in LOCAL_GAMES_DB:
-        name_lower = game["name"].lower()
-        franchise_lower = (game.get("franchise") or "").lower()
-        combined = name_lower + " " + franchise_lower
-
-        # Verifica se todas as palavras da consulta estao presentes no nome ou franquia
-        words_match = all(word in name_lower or word in franchise_lower for word in query_words)
-
-        if words_match:
-            score = 0
-            # Pontuacao maior se todas as palavras estiverem no nome
-            if all(word in name_lower for word in query_words):
-                score += 20
-            # Pontuacao se alguma palavra estiver na franquia
-            if any(word in franchise_lower for word in query_words):
-                score += 10
-            # Pontuacao se o nome comecar com a primeira palavra
-            if query_words and name_lower.startswith(query_words[0]):
-                score += 10
-            # Pontuacao se a consulta completa estiver no nome
-            if query_lower in name_lower:
-                score += 5
-            results.append((score, game))
-
-    results.sort(key=lambda x: x[0], reverse=True)
-    return [game for _, game in results[:limit]]
-
-
-def _format_rawg_game(item):
-    """Formata resultado da API RAWG para formato padrao."""
+def _format_wikidata_game(item):
+    """Formata resultado da API Wikidata para formato padrao."""
     return {
-        "id": "rawg_" + str(item.get("id")),
+        "id": "wikidata_" + str(item.get("id", "")),
         "name": item.get("name", "Desconhecido"),
         "slug": item.get("slug", ""),
-        "release_date": item.get("released"),
-        "developer": ", ".join([d.get("name", "") for d in item.get("developers", [])]),
-        "publisher": ", ".join([p.get("name", "") for p in item.get("publishers", [])]),
-        "genre": ", ".join([g.get("name", "") for g in item.get("genres", [])]),
-        "platforms": [p.get("platform", {}).get("name", "") for p in item.get("platforms", [])],
-        "franchise": item.get("slug", ""),
-        "cover_url": item.get("background_image", "/static/images/placeholder.svg"),
-        "description": item.get("description_raw", "")[:200] if item.get("description_raw") else "",
-        "source": "rawg",
-        "rawg_id": item.get("id"),
+        "release_date": item.get("release_date"),
+        "developer": item.get("developer", ""),
+        "publisher": item.get("publisher", ""),
+        "genre": item.get("genre", ""),
+        "platforms": item.get("platforms", []),
+        "franchise": item.get("franchise", ""),
+        "cover_url": item.get("cover_url", "/static/images/placeholder.svg"),
+        "description": item.get("description", "")[:200] if item.get("description") else "",
+        "source": "wikidata",
+        "wikidata_qid": item.get("qid", ""),
     }
 
 
-def search_rawg_games(query, limit=10):
-    """Busca jogos na API RAWG."""
-    if not Config.RAWG_API_KEY:
+def search_wikidata_games(query, limit=10):
+    """Busca jogos na API Wikidata usando busca de entidades."""
+    if not query:
         return []
 
     try:
-        url = "https://api.rawg.io/api/games"
+        # Busca entidades no Wikidata pelo nome
+        url = Config.WIKIDATA_API_URL
         params = {
-            "key": Config.RAWG_API_KEY,
+            "action": "wbsearchentities",
             "search": query,
-            "page_size": limit,
+            "language": "pt-br,en",
+            "format": "json",
+            "limit": limit,
+            "type": "item",
         }
-        response = requests.get(url, params=params, timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            results = []
-            for item in data.get("results", []):
-                results.append(_format_rawg_game(item))
-            return results
+        headers = {
+            "User-Agent": "GamesInfo/1.0 (https://gamesinfo.local; contact@gamesinfo.local)",
+        }
+        response = requests.get(url, params=params, headers=headers, timeout=10)
+
+        if response.status_code != 200:
+            print("Erro na busca Wikidata: " + str(response.status_code))
+            return []
+
+        data = response.json()
+        results = []
+
+        for entity in data.get("search", []):
+            qid = entity.get("id", "")
+            name = entity.get("label", "")
+
+            # Filtra apenas resultados que parecem ser jogos
+            desc = entity.get("description", "")
+            if not _is_video_game_entity(desc, name):
+                continue
+
+            results.append({
+                "id": "wikidata_" + qid,
+                "name": name,
+                "slug": name.lower().replace(" ", "-"),
+                "release_date": None,
+                "developer": "",
+                "publisher": "",
+                "genre": "",
+                "platforms": [],
+                "franchise": "",
+                "cover_url": "/static/images/placeholder.svg",
+                "description": desc[:200] if desc else "",
+                "source": "wikidata",
+                "wikidata_qid": qid,
+            })
+
+        return results[:limit]
+
     except Exception as e:
-        print("Erro na busca RAWG: " + str(e))
+        print("Erro na busca Wikidata: " + str(e))
     return []
 
+
+def _is_video_game_entity(desc, name):
+    """Verifica se uma entidade do Wikidata parece ser um video game."""
+    keywords = [
+        "video game", "videogame", "jogo eletronico", "jogo de video",
+        "video-game", "jogo digital", "electronic game",
+    ]
+    text = (desc + " " + name).lower()
+    return any(kw in text for kw in keywords)
+
+
+def get_wikidata_game_details(qid):
+    """Obtém detalhes de um jogo específico do Wikidata via SPARQL."""
+    try:
+        sparql_query = """
+        SELECT ?prop ?propLabel ?value ?valueLabel WHERE {
+          wd:%s ?prop ?value .
+          SERVICE wikibase:label { bd:serviceParam wikibase:language "pt-br,en". }
+        }
+        LIMIT 50
+        """ % qid
+
+        url = Config.WIKIDATA_SPARQL_URL
+        headers = {
+            "Accept": "application/sparql-results+json",
+            "User-Agent": "GamesInfo/1.0 (https://gamesinfo.local; contact@gamesinfo.local)",
+        }
+        response = requests.get(url, params={"query": sparql_query, "format": "json"},
+                                headers=headers, timeout=15)
+
+        if response.status_code != 200:
+            return {}
+
+        data = response.json()
+        details = {}
+
+        for binding in data.get("results", {}).get("bindings", []):
+            prop_label = binding.get("propLabel", {}).get("value", "")
+            value_label = binding.get("valueLabel", {}).get("value", "")
+            value_raw = binding.get("value", {}).get("value", "")
+
+            if prop_label == "developer":
+                details["developer"] = value_label
+            elif prop_label == "publisher":
+                details["publisher"] = value_label
+            elif prop_label == "genre":
+                details["genre"] = value_label
+            elif prop_label == "platform":
+                if "platforms" not in details:
+                    details["platforms"] = []
+                details["platforms"].append(value_label)
+            elif prop_label == "publication date" or prop_label == "publication date of edition":
+                details["release_date"] = value_label
+            elif prop_label == "series":
+                details["franchise"] = value_label
+
+        return details
+
+    except Exception as e:
+        print("Erro ao obter detalhes Wikidata: " + str(e))
+    return {}
+
+
+# ============================================================================
+# IGDB INTEGRACAO
+# ============================================================================
 
 def _format_igdb_game(item):
     """Formata resultado da API IGDB para formato padrao."""
@@ -350,66 +418,168 @@ def search_igdb_games(query, limit=10):
     return []
 
 
-def _format_thegamesdb_game(item):
-    """Formata resultado da API TheGamesDB para formato padrao."""
+# ============================================================================
+# STEAM INTEGRACAO
+# ============================================================================
+
+def _format_steam_game(item):
+    """Formata resultado da API Steam para formato padrao."""
     return {
-        "id": "tgdb_" + str(item.get("id")),
-        "name": item.get("game_name", "Desconhecido"),
-        "slug": item.get("slug", ""),
+        "id": "steam_" + str(item.get("appid", "")),
+        "name": item.get("name", "Desconhecido"),
+        "slug": item.get("name", "").lower().replace(" ", "-"),
         "release_date": item.get("release_date"),
-        "developer": item.get("developers", [{}])[0].get("name", "") if item.get("developers") else "",
-        "publisher": item.get("publishers", [{}])[0].get("name", "") if item.get("publishers") else "",
+        "developer": item.get("developer", ""),
+        "publisher": item.get("publisher", ""),
         "genre": item.get("genre", ""),
-        "platforms": [p.get("name", "") for p in item.get("platforms", [])] if item.get("platforms") else [],
+        "platforms": item.get("platforms", ["PC"]),
         "franchise": "",
-        "cover_url": item.get("box_art", {}).get("filename", "/static/images/placeholder.svg") if item.get("box_art") else "/static/images/placeholder.svg",
-        "description": item.get("overview", "")[:200] if item.get("overview") else "",
-        "source": "thegamesdb",
-        "thegamesdb_id": item.get("id"),
+        "cover_url": item.get("header_image", "/static/images/placeholder.svg"),
+        "description": item.get("short_description", "")[:200] if item.get("short_description") else "",
+        "source": "steam",
+        "steam_appid": item.get("appid", ""),
     }
 
 
-def search_thegamesdb_games(query, limit=10):
-    """Busca jogos na API TheGamesDB."""
-    if not Config.THEGAMESDB_API_KEY:
+def search_steam_games(query, limit=10):
+    """Busca jogos na Steam Web API / Steam Store."""
+    if not Config.STEAM_API_KEY:
         return []
 
     try:
-        url = "https://api.thegamesdb.net/games"
-        headers = {
-            "apikey": Config.THEGAMESDB_API_KEY,
-            "Content-Type": "application/json",
-        }
+        # Steam Store search endpoint
+        url = "https://store.steampowered.com/api/storesearch/"
         params = {
-            "name": query,
-            "limit": limit,
+            "term": query,
+            "l": "portuguese",
+            "cc": "br",
+            "f": "games",
         }
-        response = requests.get(url, headers=headers, params=params, timeout=10)
+        headers = {
+            "User-Agent": "GamesInfo/1.0",
+        }
+        response = requests.get(url, params=params, headers=headers, timeout=10)
 
-        if response.status_code == 200:
-            data = response.json()
-            results = []
-            for item in data.get("games", []):
-                results.append(_format_thegamesdb_game(item))
-            return results
-        else:
-            print("Erro na busca TheGamesDB: " + str(response.status_code))
+        if response.status_code != 200:
+            print("Erro na busca Steam: " + str(response.status_code))
             return []
+
+        data = response.json()
+        results = []
+
+        for item in data.get("items", [])[:limit]:
+            appid = item.get("id", "")
+            # Obtem detalhes adicionais via steam api se possivel
+            details = _get_steam_app_details(appid)
+
+            results.append({
+                "id": "steam_" + str(appid),
+                "name": item.get("name", "Desconhecido"),
+                "slug": item.get("name", "").lower().replace(" ", "-"),
+                "release_date": details.get("release_date", ""),
+                "developer": details.get("developer", ""),
+                "publisher": details.get("publisher", ""),
+                "genre": details.get("genre", ""),
+                "platforms": ["PC"],
+                "franchise": "",
+                "cover_url": item.get("tiny_image", "/static/images/placeholder.svg"),
+                "description": details.get("short_description", "")[:200] if details.get("short_description") else "",
+                "source": "steam",
+                "steam_appid": appid,
+            })
+
+        return results
+
     except Exception as e:
-        print("Erro na busca TheGamesDB: " + str(e))
+        print("Erro na busca Steam: " + str(e))
     return []
 
+
+def _get_steam_app_details(appid):
+    """Obtém detalhes de um app da Steam via API."""
+    try:
+        url = "https://store.steampowered.com/api/appdetails"
+        params = {
+            "appids": appid,
+            "cc": "br",
+            "l": "portuguese",
+        }
+        response = requests.get(url, params=params, timeout=10)
+
+        if response.status_code != 200:
+            return {}
+
+        data = response.json()
+        app_data = data.get(str(appid), {})
+
+        if not app_data.get("success"):
+            return {}
+
+        data_obj = app_data.get("data", {})
+        return {
+            "release_date": data_obj.get("release_date", {}).get("date", "") if data_obj.get("release_date") else "",
+            "developer": ", ".join(data_obj.get("developers", [])),
+            "publisher": ", ".join(data_obj.get("publishers", [])),
+            "genre": ", ".join([g.get("description", "") for g in data_obj.get("genres", [])]),
+            "short_description": data_obj.get("short_description", ""),
+        }
+
+    except Exception as e:
+        print("Erro ao obter detalhes Steam: " + str(e))
+    return {}
+
+
+# ============================================================================
+# BUSCA LOCAL
+# ============================================================================
+
+def search_local_games(query, limit=10):
+    """Busca jogos no banco local baseado na consulta."""
+    if not query or len(query) < Config.SEARCH_MIN_LENGTH:
+        return []
+
+    query_lower = query.lower()
+    query_words = [w for w in query_lower.split() if w]
+    results = []
+
+    for game in LOCAL_GAMES_DB:
+        name_lower = game["name"].lower()
+        franchise_lower = (game.get("franchise") or "").lower()
+        combined = name_lower + " " + franchise_lower
+
+        # Verifica se todas as palavras da consulta estao presentes no nome ou franquia
+        words_match = all(word in name_lower or word in franchise_lower for word in query_words)
+
+        if words_match:
+            score = 0
+            if all(word in name_lower for word in query_words):
+                score += 20
+            if any(word in franchise_lower for word in query_words):
+                score += 10
+            if query_words and name_lower.startswith(query_words[0]):
+                score += 10
+            if query_lower in name_lower:
+                score += 5
+            results.append((score, game))
+
+    results.sort(key=lambda x: x[0], reverse=True)
+    return [game for _, game in results[:limit]]
+
+
+# ============================================================================
+# BUSCA PRINCIPAL COM DEDUPLICACAO
+# ============================================================================
 
 def search_games(query, limit=10):
     """Busca jogos usando todas as fontes disponiveis.
 
     Estrategia:
     1. Verifica cache primeiro
-    2. Tenta API RAWG (fonte principal)
+    2. Tenta API Wikidata (fonte principal)
     3. Tenta API IGDB (fonte secundaria)
-    4. Tenta API TheGamesDB (fonte complementar)
+    4. Tenta API Steam (fonte complementar)
     5. Complementa com banco local
-    6. Remove duplicados por nome
+    6. Remove duplicados por nome normalizado
     """
     query = sanitize_query(query)
     if len(query) < Config.SEARCH_MIN_LENGTH:
@@ -423,9 +593,9 @@ def search_games(query, limit=10):
     all_results = []
     seen_names = set()
 
-    # Busca em API RAWG primeiro
-    external_results = search_rawg_games(query, limit)
-    for game in external_results:
+    # Busca em API Wikidata primeiro
+    wikidata_results = search_wikidata_games(query, limit)
+    for game in wikidata_results:
         name_key = game["name"].lower().strip()
         if name_key not in seen_names:
             seen_names.add(name_key)
@@ -439,9 +609,9 @@ def search_games(query, limit=10):
             seen_names.add(name_key)
             all_results.append(game)
 
-    # Busca em API TheGamesDB
-    tgdb_results = search_thegamesdb_games(query, limit)
-    for game in tgdb_results:
+    # Busca em API Steam
+    steam_results = search_steam_games(query, limit)
+    for game in steam_results:
         name_key = game["name"].lower().strip()
         if name_key not in seen_names:
             seen_names.add(name_key)
@@ -461,11 +631,30 @@ def search_games(query, limit=10):
 
 
 def get_game_by_id(game_id):
-    if game_id.startswith("rawg_"):
+    """Obtém um jogo pelo ID (apenas jogos locais)."""
+    if game_id.startswith("wikidata_"):
+        qid = game_id.replace("wikidata_", "")
+        details = get_wikidata_game_details(qid)
+        if details:
+            return {
+                "id": game_id,
+                "name": details.get("name", "Desconhecido"),
+                "slug": details.get("name", "desconhecido").lower().replace(" ", "-"),
+                "release_date": details.get("release_date"),
+                "developer": details.get("developer", ""),
+                "publisher": details.get("publisher", ""),
+                "genre": details.get("genre", ""),
+                "platforms": details.get("platforms", []),
+                "franchise": details.get("franchise", ""),
+                "cover_url": "/static/images/placeholder.svg",
+                "description": "",
+                "source": "wikidata",
+                "wikidata_qid": qid,
+            }
         return None
     if game_id.startswith("igdb_"):
         return None
-    if game_id.startswith("tgdb_"):
+    if game_id.startswith("steam_"):
         return None
     for game in LOCAL_GAMES_DB:
         if game["id"] == game_id:

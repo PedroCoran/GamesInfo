@@ -5,7 +5,6 @@
 async function loadLibrary() {
     const grid = document.getElementById('library-grid');
     const empty = document.getElementById('library-empty');
-    const count = document.getElementById('library-total');
 
     if (!grid) return;
 
@@ -15,8 +14,6 @@ async function loadLibrary() {
 
         const response = await LibraryAPI.getLibrary();
         const games = response.games || [];
-
-        count.textContent = games.length + ' jogo' + (games.length !== 1 ? 's' : '');
 
         if (games.length === 0) {
             empty.style.display = 'block';
@@ -29,11 +26,7 @@ async function loadLibrary() {
         });
     } catch (error) {
         console.error('Erro ao carregar biblioteca:', error);
-        if (error.message && error.message.includes('401')) {
-            grid.innerHTML = '<p style="color:var(--danger);">Sessao expirada. Faça login novamente.</p>';
-        } else {
-            grid.innerHTML = '<p style="color:var(--text-muted);">Nenhum jogo registrado pelo usuario!!!</p>';
-        }
+        grid.innerHTML = '<p style="color:var(--text-muted);">Nenhum jogo registrado pelo usuario!!!</p>';
     }
 }
 
@@ -45,21 +38,15 @@ function createGameCard(game) {
     };
 
     const cover = game.cover_url || '/static/images/placeholder.svg';
-    const progress = game.overall_percentage !== null ? Math.round(game.overall_percentage) : 0;
 
     card.innerHTML = `
         <div class="game-card-thumb">
-            <img src="${cover}" alt="Capa de ${game.name}" onerror="this.src='/static/images/placeholder.svg'">
+            <img src="${cover}" alt="Capa de ${escapeHtml(game.name)}" onerror="this.src='/static/images/placeholder.svg'">
         </div>
         <div class="game-card-info">
             <div class="game-card-name">${escapeHtml(game.name)}</div>
-            ${game.release_date ? '<div class="game-card-meta">' + game.release_date + '</div>' : ''}
-            ${game.developer ? '<div class="game-card-meta">' + game.developer + '</div>' : ''}
-            <div class="game-card-progress">
-                <div class="progress-mini">
-                    <div class="progress-mini-fill" style="width: ' + progress + '%"></div>
-                </div>
-            </div>
+            ${game.release_date ? '<div class="game-card-meta">' + escapeHtml(game.release_date) + '</div>' : ''}
+            ${game.developer ? '<div class="game-card-meta">' + escapeHtml(game.developer) + '</div>' : ''}
         </div>
     `;
 

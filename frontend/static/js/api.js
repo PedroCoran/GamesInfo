@@ -128,47 +128,12 @@ const ProgressAPI = {
         }),
 };
 
-// Usuario (nome e tema)
-const UserAPI = {
-    getSettings: () =>
-        apiRequest('/api/user/settings'),
-
-    saveSettings: (data) =>
-        apiRequest('/api/user/settings', {
-            method: 'POST',
-            body: data,
-        }),
-};
-
 // Backup
 const BackupAPI = {
     create: () =>
         apiRequest('/api/backup', {
             method: 'POST',
         }),
-};
-
-// Autenticacao
-const AuthAPI = {
-    register: (data) =>
-        apiRequest('/api/auth/register', {
-            method: 'POST',
-            body: data,
-        }),
-
-    login: (data) =>
-        apiRequest('/api/auth/login', {
-            method: 'POST',
-            body: data,
-        }),
-
-    logout: () =>
-        apiRequest('/api/auth/logout', {
-            method: 'POST',
-        }),
-
-    me: () =>
-        apiRequest('/api/auth/me'),
 };
 
 // Notificacoes

@@ -2,8 +2,11 @@
 """Servico de informacoes detalhadas de jogos."""
 
 from datetime import datetime
-from backend.services.search_service import LOCAL_GAMES_DB, search_rawg_games
-from config import Config
+from backend.services.search_service import (
+    LOCAL_GAMES_DB,
+    get_wikidata_game_details,
+    _get_steam_app_details,
+)
 
 
 def get_game_info(game_id, source="local"):
@@ -13,9 +16,59 @@ def get_game_info(game_id, source="local"):
                 return _format_game_info(game, source="local")
         return None
 
-    if source == "rawg" and game_id.startswith("rawg_"):
-        rawg_id = game_id.replace("rawg_", "")
-        return _fetch_rawg_game_details(rawg_id)
+    if source == "wikidata" and game_id.startswith("wikidata_"):
+        qid = game_id.replace("wikidata_", "")
+        details = get_wikidata_game_details(qid)
+        if details:
+            return {
+                "id": game_id,
+                "name": details.get("name", "Desconhecido"),
+                "slug": details.get("name", "desconhecido").lower().replace(" ", "-"),
+                "description": "",
+                "release_date": details.get("release_date"),
+                "developer": details.get("developer", ""),
+                "publisher": details.get("publisher", ""),
+                "genre": details.get("genre", ""),
+                "platforms": details.get("platforms", []),
+                "franchise": details.get("franchise", ""),
+                "official_site": "",
+                "trailer_url": "",
+                "cover_url": "/static/images/placeholder.svg",
+                "source_info": {
+                    "source": "wikidata",
+                    "wikidata_qid": qid,
+                    "last_updated": datetime.now().isoformat(),
+                    "note": "Informacoes obtidas da API Wikidata.",
+                },
+            }
+        return None
+
+    if source == "steam" and game_id.startswith("steam_"):
+        appid = game_id.replace("steam_", "")
+        details = _get_steam_app_details(appid)
+        if details:
+            return {
+                "id": game_id,
+                "name": details.get("name", "Desconhecido"),
+                "slug": details.get("name", "desconhecido").lower().replace(" ", "-"),
+                "description": details.get("short_description", "") or "",
+                "release_date": details.get("release_date", ""),
+                "developer": details.get("developer", ""),
+                "publisher": details.get("publisher", ""),
+                "genre": details.get("genre", ""),
+                "platforms": ["PC"],
+                "franchise": "",
+                "official_site": "",
+                "trailer_url": "",
+                "cover_url": "/static/images/placeholder.svg",
+                "source_info": {
+                    "source": "steam",
+                    "steam_appid": appid,
+                    "last_updated": datetime.now().isoformat(),
+                    "note": "Informacoes obtidas da API Steam Store.",
+                },
+            }
+        return None
 
     return None
 
@@ -41,44 +94,6 @@ def _format_game_info(game, source="local"):
             "note": "Informacoes obtidas de fonte local (fallback).",
         },
     }
-
-
-def _fetch_rawg_game_details(rawg_id):
-    import requests
-
-    if not Config.RAWG_API_KEY:
-        return None
-
-    try:
-        url = "https://api.rawg.io/api/games/" + rawg_id
-        params = {"key": Config.RAWG_API_KEY}
-        response = requests.get(url, params=params, timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            return {
-                "id": "rawg_" + str(data.get("id")),
-                "name": data.get("name", "Desconhecido"),
-                "slug": data.get("slug", ""),
-                "description": data.get("description_raw", "") or "",
-                "release_date": data.get("released"),
-                "developer": ", ".join([d.get("name", "") for d in data.get("developers", [])]),
-                "publisher": ", ".join([p.get("name", "") for p in data.get("publishers", [])]),
-                "genre": ", ".join([g.get("name", "") for g in data.get("genres", [])]),
-                "platforms": [p.get("platform", {}).get("name", "") for p in data.get("platforms", [])],
-                "franchise": data.get("slug", ""),
-                "official_site": data.get("website", ""),
-                "trailer_url": "",
-                "cover_url": data.get("background_image", "/static/images/placeholder.svg"),
-                "source_info": {
-                    "source": "rawg",
-                    "rawg_id": data.get("id"),
-                    "last_updated": datetime.now().isoformat(),
-                    "note": "Informacoes obtidas da API RAWG.",
-                },
-            }
-    except Exception as e:
-        print("Erro ao buscar detalhes RAWG: " + str(e))
-    return None
 
 
 def merge_game_info(existing_info, new_info):

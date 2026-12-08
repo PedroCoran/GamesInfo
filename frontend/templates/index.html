@@ -7,7 +7,6 @@
     <link rel="icon" type="image/png" href="/static/images/jogos.png">
     <link rel="stylesheet" href="/static/css/main.css">
     <link rel="stylesheet" href="/static/css/components.css">
-    <link rel="stylesheet" href="/static/css/decor_styles.css">
 </head>
 <body>
     <!-- Barra Superior -->
@@ -15,9 +14,6 @@
         <div class="logo">
             <img src="/static/images/jogos.png" alt="GamesInfo" class="logo-img">
             <span class="logo-text">GamesInfo</span>
-        </div>
-        <div class="user-info">
-            <span class="user-label" id="user-label">Olá, Visitante</span>
         </div>
     </header>
 
@@ -30,9 +26,6 @@
                 </li>
                 <li class="nav-item" data-view="library">
                     <span class="nav-text">Biblioteca</span>
-                </li>
-                <li class="nav-item" data-view="add-game">
-                    <span class="nav-text">Adicionar Jogos</span>
                 </li>
                 <li class="nav-item" data-view="settings" style="margin-top: auto;">
                     <span class="nav-text">Configuracoes</span>
@@ -47,27 +40,23 @@
         <main class="main-content">
             <!-- Pagina Menu -->
             <section id="view-menu" class="view active">
-                <!-- Imagens decorativas nos quatro cantos -->
+                <!-- Icones decorativos nos quatro cantos -->
                 <div class="menu-decor decor-top-left">
-                    <img src="/static/images/decor-top-left.svg" alt="Decoracao" class="decor-img">
+                    <img src="/static/images/icon-controller.svg" alt="Controle" class="decor-icon">
                 </div>
                 <div class="menu-decor decor-top-right">
-                    <img src="/static/images/decor-top-right.svg" alt="Decoracao" class="decor-img">
+                    <img src="/static/images/icon-pc.svg" alt="PC Gamer" class="decor-icon">
                 </div>
                 <div class="menu-decor decor-bottom-left">
-                    <img src="/static/images/decor-bottom-left.svg" alt="Decoracao" class="decor-img">
+                    <img src="/static/images/icon-console.svg" alt="Console" class="decor-icon">
                 </div>
                 <div class="menu-decor decor-bottom-right">
-                    <img src="/static/images/decor-bottom-right.svg" alt="Decoracao" class="decor-img">
+                    <img src="/static/images/icon-game.svg" alt="Jogo" class="decor-icon">
                 </div>
 
                 <div class="menu-page">
                     <div class="menu-title">GamesInfo</div>
                     <div class="menu-subtitle">Organize sua jornada pelos jogos, acompanhe suas conquistas, registre chefes derrotados e descubra quanto falta para completar seus jogos favoritos. Mantenha todo o seu progresso organizado em um só lugar.</div>
-                    <div class="auth-buttons">
-                        <button class="btn btn-primary signin-btn" onclick="showAuthModal('login')">Sign in</button>
-                        <button class="btn btn-secondary signup-btn" onclick="showAuthModal('register')">Sign up</button>
-                    </div>
                     <div class="menu-footer">Desenvolvido por Pedro Julio Coran</div>
                 </div>
             </section>
@@ -77,33 +66,15 @@
                 <div class="page-header centered">
                     <h1 class="page-title centered">Biblioteca</h1>
                     <button class="btn btn-secondary" onclick="refreshLibrary()">Atualizar</button>
-                    <span id="library-total" class="library-count">0 jogos</span>
                 </div>
-                <div id="library-empty" class="empty-state" style="display:none;">
+                <!-- Mensagem de biblioteca vazia, centralizada abaixo do titulo -->
+                <div id="library-empty" class="empty-state centered" style="display:none;">
                     <div class="empty-icon"></div>
-                    <h3>Nenhum jogo registrado pelo usuario!!!</h3>
-                    <p>Vá em "Adicionar Jogos" para começar.</p>
+                    <h3>Nenhum jogo registrado pelo usuário!!!</h3>
+                    <p>Pesquise um jogo acima e selecione para adicionar à sua biblioteca.</p>
                 </div>
                 <div id="library-grid" class="library-grid">
                     <!-- Jogos serao inseridos aqui via JavaScript -->
-                </div>
-            </section>
-
-            <!-- Adicionar Jogos -->
-            <section id="view-add-game" class="view">
-                <div class="page-header centered">
-                    <h1 class="page-title centered">Adicionar Jogos</h1>
-                </div>
-                <p class="subtitle">Pesquise um jogo e selecione para adicionar a sua biblioteca.</p>
-
-                <!-- Barra de Pesquisa (somente nesta aba) -->
-                <div class="search-section">
-                    <div class="search-container">
-                        <input type="text" id="search-input" placeholder="Digite o nome do jogo aqui" autocomplete="off">
-                        <div id="search-loading" class="search-loading" style="display:none;">Buscando...</div>
-                        <div id="search-suggestions" class="search-suggestions"></div>
-                    </div>
-                    <p class="search-help">Dica: Digite o nome do jogo para ver sugestões em tempo real.</p>
                 </div>
             </section>
 
@@ -115,14 +86,13 @@
 
                 <div class="settings-tabs">
                     <div class="tab-btn active" data-tab="theme">Tema</div>
-                    <div class="tab-btn" data-tab="import-export">Importar e Exportar</div>
                 </div>
 
                 <!-- Tema -->
                 <div id="tab-theme" class="tab-content active">
                     <div class="settings-card">
                         <h3>Personalizacao do Tema</h3>
-                        <p>Escolha a aparencia do site. A preferencia sera salva para sua conta.</p>
+                        <p>Escolha a aparencia do site.</p>
                         <div class="theme-options">
                             <div class="theme-option" id="theme-option-black" onclick="selectTheme('black')">
                                 <div class="theme-preview" style="background: linear-gradient(135deg, #0a0a0a, #141414);"></div>
@@ -152,91 +122,24 @@
                         <p class="theme-hint" id="theme-hint">Tema aplicado: <span id="theme-current" style="color:#8FA6B8;">Preto</span></p>
                     </div>
                 </div>
+            </section>
 
-                <!-- Importar e Exportar (secao dentro de Configuracoes) -->
-                <div id="tab-import-export" class="tab-content">
-                    <div class="settings-card">
-                        <h3>Importar e Exportar Dados</h3>
-                        <p>Faça backup e restaure seus dados do GamesInfo.</p>
+            <!-- Barra de Pesquisa Global (integrada na area principal) -->
+            <section id="view-search-global" class="view">
+                <div class="page-header centered">
+                    <h1 class="page-title centered">Pesquisar Jogos</h1>
+                </div>
 
-                        <div class="import-export-actions" style="display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap;">
-                            <button class="btn btn-primary" onclick="exportData()">
-                                <span>📤</span> Exportar Dados
-                            </button>
-                            <button class="btn btn-secondary" onclick="triggerImport()">
-                                <span>📥</span> Importar Dados
-                            </button>
-                            <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importData(this)">
-                        </div>
-
-                        <div id="import-export-status" style="margin-top:16px; padding:12px; border-radius:var(--radius); display:none;"></div>
-
-                        <div class="settings-card" style="margin-top:20px;">
-                            <h3>Sobre a Importacao</h3>
-                            <ul style="color:var(--text-secondary); font-size:13px; line-height:1.6; margin-left:20px;">
-                                <li>O arquivo JSON deve conter os dados da biblioteca do GamesInfo.</li>
-                                <li>Senhas, tokens e credenciais nunca são importados.</li>
-                                <li>Jogos duplicados (mesmo external_id) são ignorados.</li>
-                                <li>Sua biblioteca atual é preservada — nada é apagado automaticamente.</li>
-                                <li>A importacao e validada no backend antes de salvar.</li>
-                            </ul>
-                        </div>
+                <div class="search-section">
+                    <div class="search-container">
+                        <input type="text" id="search-input" placeholder="Pesquise qualquer jogo..." autocomplete="off">
+                        <div id="search-loading" class="search-loading" style="display:none;">Buscando...</div>
+                        <div id="search-suggestions" class="search-suggestions"></div>
                     </div>
+                    <p class="search-help">Digite o nome de um jogo para pesquisar em fontes globais (Wikidata, IGDB, Steam).</p>
                 </div>
             </section>
         </main>
-    </div>
-
-    <!-- Modal de autenticacao -->
-    <div id="auth-modal" class="auth-modal">
-        <div class="auth-modal-content">
-            <div class="auth-tabs">
-                <button class="auth-tab active" onclick="switchAuthTabModal('login')">Entrar</button>
-                <button class="auth-tab" onclick="switchAuthTabModal('register')">Criar conta</button>
-            </div>
-
-            <!-- Login -->
-            <div id="auth-modal-login" class="auth-form active">
-                <h2>Entrar</h2>
-                <p>Entre com suas credenciais para acessar sua biblioteca.</p>
-                <div class="auth-input-row">
-                    <label for="modal-login-username">Nome de usuario:</label>
-                    <input type="text" id="modal-login-username" placeholder="Seu usuario">
-                </div>
-                <div class="auth-input-row">
-                    <label for="modal-login-password">Senha:</label>
-                    <input type="password" id="modal-login-password" placeholder="Sua senha">
-                </div>
-                <div class="auth-actions">
-                    <button class="btn btn-secondary" onclick="hideAuthModal()">Cancelar</button>
-                    <button class="btn btn-primary" onclick="doLoginFromModal()">Entrar</button>
-                </div>
-                <div id="auth-modal-error" style="color:var(--danger); margin-top:16px; display:none;"></div>
-            </div>
-
-            <!-- Registro -->
-            <div id="auth-modal-register" class="auth-form" style="display:none;">
-                <h2>Criar conta</h2>
-                <p>Crie sua conta para salvar seu progresso.</p>
-                <div class="auth-input-row">
-                    <label for="modal-reg-username">Nome de usuario:</label>
-                    <input type="text" id="modal-reg-username" placeholder="Escolha um usuario (min. 3 caracteres)">
-                </div>
-                <div class="auth-input-row">
-                    <label for="modal-reg-password">Senha:</label>
-                    <input type="password" id="modal-reg-password" placeholder="Min. 6 caracteres">
-                </div>
-                <div class="auth-input-row">
-                    <label for="modal-reg-password-confirm">Confirmar senha:</label>
-                    <input type="password" id="modal-reg-password-confirm" placeholder="Repita a senha">
-                </div>
-                <div class="auth-actions">
-                    <button class="btn btn-secondary" onclick="hideAuthModal()">Cancelar</button>
-                    <button class="btn btn-primary" onclick="doRegisterFromModal()">Criar conta</button>
-                </div>
-                <div id="auth-modal-error" style="color:var(--danger); margin-top:16px; display:none;"></div>
-            </div>
-        </div>
     </div>
 
     <script src="/static/js/api.js"></script>

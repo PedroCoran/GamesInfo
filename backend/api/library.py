@@ -1,5 +1,5 @@
 ﻿# -*- coding: utf-8 -*-
-"""API de biblioteca pessoal de jogos."""
+"""API de biblioteca pessoal de jogos (sem sistema de contas)."""
 
 from flask import Blueprint, request, jsonify
 from backend.database import get_connection
@@ -13,8 +13,6 @@ library_bp = Blueprint("library", __name__)
 @library_bp.route("/library", methods=["GET"])
 def get_library():
     user_id = get_current_user_id()
-    if not user_id:
-        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     games = conn.execute("""
@@ -50,8 +48,6 @@ def get_library():
 @library_bp.route("/library", methods=["POST"])
 def add_to_library():
     user_id = get_current_user_id()
-    if not user_id:
-        return jsonify({"error": "Autenticacao requerida"}), 401
 
     data = request.get_json(silent=True) or {}
     external_id = data.get("external_id", "")
@@ -92,7 +88,7 @@ def add_to_library():
             data.get("official_site", ""),
             data.get("trailer_url", ""),
             data.get("cover_url", "/static/images/placeholder.svg"),
-            json.dumps({"source": data.get("source", "local"), "last_updated": datetime.now().isoformat()}, ensure_ascii=False),
+            json.dumps({"source": data.get("source", "global"), "last_updated": datetime.now().isoformat()}, ensure_ascii=False),
             datetime.now().isoformat(),
         ))
         game_id = cursor.lastrowid
@@ -118,8 +114,6 @@ def add_to_library():
 @library_bp.route("/library/<int:game_id>", methods=["DELETE"])
 def remove_from_library(game_id):
     user_id = get_current_user_id()
-    if not user_id:
-        return jsonify({"error": "Autenticacao requerida"}), 401
 
     conn = get_connection()
     game = conn.execute(
