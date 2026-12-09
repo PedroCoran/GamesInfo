@@ -155,6 +155,7 @@ a:hover {
     background-clip: text;
     white-space: nowrap;
     filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+    margin-left: 40px;
 }
 
 .header-search {
@@ -168,19 +169,9 @@ a:hover {
     width: 100%;
 }
 
-.header-search .search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 16px;
-    color: var(--text-muted);
-    pointer-events: none;
-}
-
 .header-search #header-search-input {
     width: 100%;
-    padding: 10px 14px 10px 40px;
+    padding: 10px 14px 10px 14px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background-color: var(--bg-main);
@@ -329,6 +320,25 @@ a:hover {
     background-color: var(--bg-card);
     color: var(--accent);
     border-left-color: var(--accent);
+}
+
+/* Separadores organizacionais na barra lateral */
+.nav-separator {
+    padding: 16px 20px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    cursor: default;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+}
+
+.nav-separator:hover {
+    background-color: transparent;
+    color: var(--text-muted);
 }
 
 /* Linha divisoria entre navegacao e conteudo */
