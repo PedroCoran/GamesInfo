@@ -32,6 +32,16 @@ function initNav() {
                     loadSettingsUI();
                 }
             }
+
+            // Carrega mundos se for a aba de mundos
+            if (view === 'mundo') {
+                if (typeof loadMinecraftWorlds === 'function') {
+                    loadMinecraftWorlds();
+                }
+                if (typeof loadFarms === 'function') {
+                    loadFarms();
+                }
+            }
         });
     });
 }
@@ -402,3 +412,341 @@ window.showAddBossForm = showAddBossForm;
 window.hideAddBossForm = hideAddBossForm;
 window.addBoss = addBoss;
 window.updateUserDisplay = updateUserDisplay;
+
+// Funcoes globais para mundos do Minecraft
+let minecraftWorlds = [];
+let farms = [];
+
+// IndexedDB para armazenamento de mundos e farms
+const DB_NAME = 'GamesInfoDB';
+const DB_VERSION = 1;
+
+function initMinecraftDB() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+            resolve('localStorage');
+            return;
+        }
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('worlds')) {
+                db.createObjectStore('worlds', { keyPath: 'id', autoIncrement: true });
+            }
+            if (!db.objectStoreNames.contains('farms')) {
+                db.createObjectStore('farms', { keyPath: 'id', autoIncrement: true });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+function dbGetAll(db, storeName) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const store = tx.objectStore(storeName);
+        const getAllReq = store.getAll();
+        getAllReq.onsuccess = () => resolve(getAllReq.result);
+        getAllReq.onerror = () => reject(getAllReq.error);
+    });
+}
+
+function dbAdd(db, storeName, data) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const addReq = store.add(data);
+        addReq.onsuccess = () => resolve(addReq.result);
+        addReq.onerror = () => reject(addReq.error);
+    });
+}
+
+function dbDelete(db, storeName, id) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const delReq = store.delete(id);
+        delReq.onsuccess = () => resolve();
+        delReq.onerror = () => reject(delReq.error);
+    });
+}
+
+// Carrega mundos do Minecraft
+async function loadMinecraftWorlds() {
+    const grid = document.getElementById('minecraft-worlds-grid');
+    if (!grid) return;
+
+    try {
+        let worlds = [];
+        const db = await initMinecraftDB();
+        if (db === 'localStorage') {
+            const stored = localStorage.getItem('gamesinfo_worlds');
+            worlds = stored ? JSON.parse(stored) : [];
+        } else {
+            worlds = await dbGetAll(db, 'worlds');
+            db.close();
+        }
+        minecraftWorlds = worlds;
+        renderMinecraftWorlds(worlds);
+    } catch (error) {
+        console.error('Erro ao carregar mundos:', error);
+    }
+}
+
+function renderMinecraftWorlds(worlds) {
+    const grid = document.getElementById('minecraft-worlds-grid');
+    if (!grid) return;
+
+    grid.innerHTML = '';
+
+    if (worlds.length === 0) {
+        grid.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:24px;">Nenhum mundo importado ainda.</p>';
+        return;
+    }
+
+    worlds.forEach((world, index) => {
+        const card = document.createElement('div');
+        card.className = 'world-card';
+        const cover = world.cover_url || '/static/images/placeholder.svg';
+        card.innerHTML = `
+            <img src="${cover}" alt="Capa de ${escapeHtml(world.name)}" class="world-cover" onerror="this.src='/static/images/placeholder.svg'">
+            <div class="world-info">
+                <div class="world-name">${escapeHtml(world.name)}</div>
+                <div class="world-date">${world.dateAdded}</div>
+            </div>
+            <div class="world-actions">
+                <button class="icon-btn" title="Remover" onclick="removeMinecraftWorld(${world.id})">🗑️</button>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+// Importar mundo do Minecraft via arquivo ZIP/MCWORLD
+function importMinecraftWorld() {
+    const input = document.getElementById('minecraft-world-file');
+    if (input) input.click();
+}
+
+function importMinecraftWorldZip(fileInput) {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    if (!file.name.endsWith('.zip') && !file.name.endsWith('.mcworld')) {
+        showToast('Selecione um arquivo .zip ou .mcworld valido', 'error');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        try {
+            const worldName = file.name.replace(/\.(zip|mcworld)$/i, '');
+            const dateAdded = new Date().toLocaleDateString('pt-BR');
+
+            const worldData = {
+                name: worldName,
+                dateAdded: dateAdded,
+                cover_url: '/static/images/placeholder.svg',
+                source: 'minecraft-import',
+                fileName: file.name,
+                fileSize: file.size,
+                importedAt: new Date().toISOString()
+            };
+
+            let db = await initMinecraftDB();
+            if (db === 'localStorage') {
+                const stored = localStorage.getItem('gamesinfo_worlds');
+                const worlds = stored ? JSON.parse(stored) : [];
+                worlds.push(worldData);
+                localStorage.setItem('gamesinfo_worlds', JSON.stringify(worlds));
+                minecraftWorlds = worlds;
+            } else {
+                await dbAdd(db, 'worlds', worldData);
+                const updated = await dbGetAll(db, 'worlds');
+                minecraftWorlds = updated;
+                db.close();
+            }
+
+            renderMinecraftWorlds(minecraftWorlds);
+            showToast(' Mundo adicionado com sucesso! ', 'info');
+        } catch (error) {
+            console.error('Erro ao importar mundo:', error);
+            showToast('Erro ao importar mundo', 'error');
+        }
+    };
+    reader.onerror = () => {
+        showToast('Erro ao ler o arquivo', 'error');
+    };
+    reader.readAsArrayBuffer(file);
+
+    fileInput.value = '';
+}
+
+// Remover mundo do Minecraft
+async function removeMinecraftWorld(worldId) {
+    if (!confirm('Tem certeza que deseja remover este mundo?')) return;
+
+    try {
+        let db = await initMinecraftDB();
+        if (db === 'localStorage') {
+            const stored = localStorage.getItem('gamesinfo_worlds');
+            const worlds = stored ? JSON.parse(stored) : [];
+            const filtered = worlds.filter(w => w.id !== worldId);
+            localStorage.setItem('gamesinfo_worlds', JSON.stringify(filtered));
+            minecraftWorlds = filtered;
+        } else {
+            await dbDelete(db, 'worlds', worldId);
+            const updated = await dbGetAll(db, 'worlds');
+            minecraftWorlds = updated;
+            db.close();
+        }
+        renderMinecraftWorlds(minecraftWorlds);
+        showToast('Mundo removido', 'info');
+    } catch (error) {
+        console.error('Erro ao remover mundo:', error);
+        showToast('Erro ao remover mundo', 'error');
+    }
+}
+
+// Carrega farms
+async function loadFarms() {
+    const list = document.getElementById('farms-list');
+    if (!list) return;
+
+    try {
+        let farmItems = [];
+        const db = await initMinecraftDB();
+        if (db === 'localStorage') {
+            const stored = localStorage.getItem('gamesinfo_farms');
+            farmItems = stored ? JSON.parse(stored) : [];
+        } else {
+            farmItems = await dbGetAll(db, 'farms');
+            db.close();
+        }
+        farms = farmItems;
+        renderFarms(farmItems);
+    } catch (error) {
+        console.error('Erro ao carregar farms:', error);
+    }
+}
+
+function renderFarms(farmItems) {
+    const list = document.getElementById('farms-list');
+    if (!list) return;
+
+    list.innerHTML = '';
+
+    if (farmItems.length === 0) {
+        addFarmFieldUI(list, '', true);
+        return;
+    }
+
+    farmItems.forEach((farm, index) => {
+        addFarmFieldUI(list, farm.name, false, farm.id);
+    });
+}
+
+function addFarmField() {
+    const list = document.getElementById('farms-list');
+    if (!list) return;
+    addFarmFieldUI(list, '', true);
+}
+
+function addFarmFieldUI(list, value, isNew, farmId = null) {
+    const div = document.createElement('div');
+    div.className = 'farm-field';
+    div.id = 'farm-' + (farmId || Date.now());
+
+    div.innerHTML = `
+        <input type="text" placeholder="Nome da farm..." value="${escapeHtml(value)}" onchange="saveFarmField(this, '${div.id}')">
+        <button class="icon-btn" title="Excluir" onclick="removeFarmField('${div.id}')">🗑️</button>
+    `;
+
+    list.appendChild(div);
+    const input = div.querySelector('input');
+    input.focus();
+}
+
+async function saveFarmField(input, divId) {
+    const name = input.value.trim();
+    const db = await initMinecraftDB();
+
+    try {
+        if (db === 'localStorage') {
+            const stored = localStorage.getItem('gamesinfo_farms');
+            let farmItems = stored ? JSON.parse(stored) : [];
+            const existingIndex = farmItems.findIndex(f => f.tempId === divId);
+            if (existingIndex >= 0) {
+                farmItems[existingIndex].name = name;
+            } else {
+                farmItems.push({ tempId: divId, name: name });
+            }
+            localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
+            farms = farmItems;
+        } else {
+            const existing = await dbGetAll(db, 'farms');
+            const match = existing.find(f => f.tempId === divId);
+            if (match) {
+                await dbAdd(db, 'farms', { ...match, name: name });
+            } else {
+                await dbAdd(db, 'farms', { name: name, tempId: divId, createdAt: new Date().toISOString() });
+            }
+            const updated = await dbGetAll(db, 'farms');
+            farms = updated;
+            db.close();
+        }
+    } catch (error) {
+        console.error('Erro ao salvar farm:', error);
+    }
+}
+
+async function removeFarmField(divId) {
+    const div = document.getElementById(divId);
+    if (!div) return;
+
+    try {
+        const db = await initMinecraftDB();
+        if (db === 'localStorage') {
+            const stored = localStorage.getItem('gamesinfo_farms');
+            let farmItems = stored ? JSON.parse(stored) : [];
+            farmItems = farmItems.filter(f => f.tempId !== divId);
+            localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
+            farms = farmItems;
+        } else {
+            const existing = await dbGetAll(db, 'farms');
+            const match = existing.find(f => f.tempId === divId);
+            if (match) {
+                await dbDelete(db, 'farms', match.id);
+            }
+            const updated = await dbGetAll(db, 'farms');
+            farms = updated;
+            db.close();
+        }
+        div.remove();
+    } catch (error) {
+        console.error('Erro ao remover farm:', error);
+    }
+}
+
+window.initMain = initMain;
+window.setTheme = setTheme;
+window.selectTheme = selectTheme;
+window.saveWeights = saveWeights;
+window.createBackup = createBackup;
+window.loadTheme = loadTheme;
+window.loadSettingsUI = loadSettingsUI;
+window.showAddAchievementForm = showAddAchievementForm;
+window.hideAddAchievementForm = hideAddAchievementForm;
+window.addAchievement = addAchievement;
+window.showAddBossForm = showAddBossForm;
+window.hideAddBossForm = hideAddBossForm;
+window.addBoss = addBoss;
+window.updateUserDisplay = updateUserDisplay;
+window.importMinecraftWorld = importMinecraftWorld;
+window.importMinecraftWorldZip = importMinecraftWorldZip;
+window.removeMinecraftWorld = removeMinecraftWorld;
+window.loadMinecraftWorlds = loadMinecraftWorlds;
+window.loadFarms = loadFarms;
+window.addFarmField = addFarmField;
+window.removeFarmField = removeFarmField;

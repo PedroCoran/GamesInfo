@@ -42,6 +42,9 @@
                 <li class="nav-separator">
                     <span class="separator-text">Minecraft</span>
                 </li>
+                <li class="nav-item" data-view="mundo">
+                    <span class="nav-text">Mundos</span>
+                </li>
                 <li class="nav-separator">
                     <span class="separator-text">Sistema</span>
                 </li>
@@ -159,6 +162,50 @@
                         <div id="search-suggestions" class="search-suggestions"></div>
                     </div>
                     <p class="search-help">Digite o nome de um jogo para pesquisar em fontes globais (Wikidata, IGDB, Steam).</p>
+                </div>
+            </section>
+
+            <!-- Mundos do Minecraft -->
+            <section id="view-mundo" class="view">
+                <div class="page-header centered">
+                    <h1 class="page-title centered">Mundos do Minecraft</h1>
+                </div>
+
+                <p class="subtitle">Exporte os mundos de Minecraft seus!</p>
+
+                <div class="mundo-section">
+                    <div class="import-card">
+                        <h3>Importar Mundo</h3>
+                        <p>Selecione a pasta do mundo do Minecraft para adicionar ao GamesInfo.</p>
+                        <div class="import-actions" style="display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap;">
+                            <button class="btn btn-primary" onclick="importMinecraftWorld()">
+                                <span>📂</span> Exportar
+                            </button>
+                            <input type="file" id="minecraft-world-file" accept=".zip,.mcworld" style="display:none;" onchange="importMinecraftWorldZip(this)">
+                        </div>
+                        <div id="minecraft-import-status" style="margin-top:12px; padding:12px; border-radius:var(--radius); display:none;"></div>
+                    </div>
+                </div>
+
+                <div class="mundo-divider" style="margin:24px 0; border-top:1px solid var(--border);"></div>
+
+                <div class="worlds-section">
+                    <div class="worlds-header">
+                        <h3>Meus Mundos</h3>
+                    </div>
+                    <div id="minecraft-worlds-grid" class="worlds-grid">
+                        <!-- Mundos importados sera exibidos aqui -->
+                    </div>
+                </div>
+
+                <div class="farms-section" style="margin-top:24px;">
+                    <div class="farms-header" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3>Farms</h3>
+                        <button class="btn btn-small" onclick="addFarmField()" style="padding:6px 12px; font-size:18px;">+</button>
+                    </div>
+                    <div id="farms-list" class="farms-list">
+                        <!-- Campos de farms sera exibido aqui -->
+                    </div>
                 </div>
             </section>
         </main>
