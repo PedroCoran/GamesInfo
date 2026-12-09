@@ -41,6 +41,9 @@ function initNav() {
                 if (typeof loadFarms === 'function') {
                     loadFarms();
                 }
+                if (typeof initFarmInput === 'function') {
+                    initFarmInput();
+                }
             }
         });
     });
@@ -611,7 +614,7 @@ async function removeMinecraftWorld(worldId) {
 
 // Carrega farms
 async function loadFarms() {
-    const list = document.getElementById('farms-list');
+    const list = document.getElementById('farms-lista');
     if (!list) return;
 
     try {
@@ -632,78 +635,142 @@ async function loadFarms() {
 }
 
 function renderFarms(farmItems) {
-    const list = document.getElementById('farms-list');
+    const list = document.getElementById('farms-lista');
     if (!list) return;
 
     list.innerHTML = '';
 
     if (farmItems.length === 0) {
-        addFarmFieldUI(list, '', true);
+        list.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:24px;">Nenhuma farm cadastrada ainda.</p>';
         return;
     }
 
-    farmItems.forEach((farm, index) => {
-        addFarmFieldUI(list, farm.name, false, farm.id);
+    farmItems.forEach((farm) => {
+        const div = document.createElement('div');
+        div.className = 'farm-item';
+        const isChecked = farm.completed ? 'checked' : '';
+        const checkMark = farm.completed ? '✓' : '';
+        div.innerHTML = `
+            <div class="farm-checkbox ${isChecked}" onclick="toggleFarm('${div.id}')" title="${farm.completed ? 'Desmarcar como concluída' : 'Marcar como concluída'}">${checkMark}</div>
+            <div class="farm-name">${escapeHtml(farm.name)}</div>
+        `;
+        div.id = 'farm-' + (farm.id || Date.now());
+        list.appendChild(div);
     });
 }
 
-function addFarmField() {
-    const list = document.getElementById('farms-list');
-    if (!list) return;
-    addFarmFieldUI(list, '', true);
-}
+function addFarmFromInput() {
+    const input = document.getElementById('farm-cadastro-input');
+    if (!input) return;
 
-function addFarmFieldUI(list, value, isNew, farmId = null) {
-    const div = document.createElement('div');
-    div.className = 'farm-field';
-    div.id = 'farm-' + (farmId || Date.now());
+    const name = input.value.trim();
 
-    div.innerHTML = `
-        <input type="text" placeholder="Nome da farm..." value="${escapeHtml(value)}" onchange="saveFarmField(this, '${div.id}')">
-        <button class="icon-btn" title="Excluir" onclick="removeFarmField('${div.id}')">🗑️</button>
-    `;
+    if (!name) {
+        showToast('Digite um nome para a farm', 'error');
+        return;
+    }
 
-    list.appendChild(div);
-    const input = div.querySelector('input');
+    // Verificar duplicatas
+    if (farms.some(f => f.name.toLowerCase() === name.toLowerCase())) {
+        showToast('Esta farm já foi cadastrada', 'warning');
+        return;
+    }
+
+    addFarmToDB(name);
+    input.value = '';
     input.focus();
 }
 
-async function saveFarmField(input, divId) {
-    const name = input.value.trim();
-    const db = await initMinecraftDB();
-
+async function addFarmToDB(name) {
     try {
+        const db = await initMinecraftDB();
+        const farmData = {
+            name: name,
+            completed: false,
+            createdAt: new Date().toISOString()
+        };
+
         if (db === 'localStorage') {
             const stored = localStorage.getItem('gamesinfo_farms');
             let farmItems = stored ? JSON.parse(stored) : [];
-            const existingIndex = farmItems.findIndex(f => f.tempId === divId);
-            if (existingIndex >= 0) {
-                farmItems[existingIndex].name = name;
-            } else {
-                farmItems.push({ tempId: divId, name: name });
-            }
+            farmItems.push(farmData);
             localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
             farms = farmItems;
         } else {
+            await dbAdd(db, 'farms', farmData);
+            const updated = await dbGetAll(db, 'farms');
+            farms = updated;
+            db.close();
+        }
+
+        renderFarms(farms);
+        showToast('Farm adicionada com sucesso', 'success');
+    } catch (error) {
+        console.error('Erro ao adicionar farm:', error);
+        showToast('Erro ao adicionar farm', 'error');
+    }
+}
+
+// Adicionar farm pressionando Enter no input
+function initFarmInput() {
+    const input = document.getElementById('farm-cadastro-input');
+    if (!input) return;
+
+    input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addFarmFromInput();
+        }
+    });
+}
+
+// Marcar/desmarcar farm como concluída
+async function toggleFarm(divId) {
+    const div = document.getElementById(divId);
+    if (!div) return;
+
+    const farmId = div.id.replace('farm-', '');
+    const farm = farms.find(f => f.id == farmId || f.tempId === divId);
+
+    if (!farm) return;
+
+    const newCompleted = !farm.completed;
+
+    try {
+        const db = await initMinecraftDB();
+        if (db === 'localStorage') {
+            const stored = localStorage.getItem('gamesinfo_farms');
+            let farmItems = stored ? JSON.parse(stored) : [];
+            const item = farmItems.find(f => f.id === farm.id || f.tempId === divId);
+            if (item) {
+                item.completed = newCompleted;
+                localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
+                farms = farmItems;
+            }
+        } else {
             const existing = await dbGetAll(db, 'farms');
-            const match = existing.find(f => f.tempId === divId);
+            const match = existing.find(f => f.id == farmId || f.tempId === divId);
             if (match) {
-                await dbAdd(db, 'farms', { ...match, name: name });
-            } else {
-                await dbAdd(db, 'farms', { name: name, tempId: divId, createdAt: new Date().toISOString() });
+                match.completed = newCompleted;
+                await dbAdd(db, 'farms', match);
             }
             const updated = await dbGetAll(db, 'farms');
             farms = updated;
             db.close();
         }
+
+        renderFarms(farms);
     } catch (error) {
-        console.error('Erro ao salvar farm:', error);
+        console.error('Erro ao alternar farm:', error);
     }
 }
 
+// Remover farm
 async function removeFarmField(divId) {
     const div = document.getElementById(divId);
     if (!div) return;
+
+    if (!confirm('Tem certeza que deseja remover esta farm?')) return;
 
     try {
         const db = await initMinecraftDB();
@@ -724,11 +791,16 @@ async function removeFarmField(divId) {
             db.close();
         }
         div.remove();
+        if (farms.length === 0) {
+            const list = document.getElementById('farms-lista');
+            if (list) list.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:24px;">Nenhuma farm cadastrada ainda.</p>';
+        }
     } catch (error) {
         console.error('Erro ao remover farm:', error);
     }
 }
 
+// Exporta funcoes globais
 window.initMain = initMain;
 window.setTheme = setTheme;
 window.selectTheme = selectTheme;
@@ -748,5 +820,7 @@ window.importMinecraftWorldZip = importMinecraftWorldZip;
 window.removeMinecraftWorld = removeMinecraftWorld;
 window.loadMinecraftWorlds = loadMinecraftWorlds;
 window.loadFarms = loadFarms;
-window.addFarmField = addFarmField;
+window.addFarmFromInput = addFarmFromInput;
+window.initFarmInput = initFarmInput;
+window.toggleFarm = toggleFarm;
 window.removeFarmField = removeFarmField;

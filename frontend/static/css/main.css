@@ -132,12 +132,6 @@ a:hover {
     display: block;
 }
 
-.title-slogan {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
 .logo-text {
     font-weight: bold;
     font-size: 22px;
@@ -149,13 +143,12 @@ a:hover {
 .slogan {
     font-size: 14px;
     font-weight: 500;
-    background: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #8a2be2);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: #FF0000;
     white-space: nowrap;
     filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
-    margin-left: 80px;
+    flex: 1;
+    text-align: center;
+    margin: 0 20px;
 }
 
 .header-search {
@@ -430,6 +423,11 @@ a:hover {
     padding: 40px 20px;
     color: var(--text-muted);
     margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
 }
 
 .empty-icon {
@@ -441,7 +439,7 @@ a:hover {
 }
 
 .empty-state h3 {
-    color: #9370DB;
+    color: #FF0000;
     margin-bottom: 8px;
     font-size: 22px;
 }
@@ -1594,7 +1592,131 @@ a:hover {
     min-width: 40px;
 }
 
+/* Novos estilos para a secao Farm's (duas colunas) */
+.farms-layout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    margin-top: 16px;
+}
+
+.farms-cadastro {
+    flex: 1;
+    min-width: 200px;
+}
+
+.farms-cadastro h3 {
+    color: var(--text-main);
+    margin-bottom: 16px;
+    font-size: 18px;
+}
+
+.farm-cadastro-group {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.farm-cadastro-group input[type="text"] {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    font-size: 14px;
+}
+
+.farm-cadastro-hint {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+.farms-divisoria {
+    border-left: 1px solid var(--border);
+    height: auto;
+    min-height: 250px;
+    margin: 0 16px;
+}
+
+.farms-lista {
+    flex: 1;
+    min-width: 200px;
+}
+
+.farms-lista h3 {
+    color: var(--text-main);
+    margin-bottom: 16px;
+    font-size: 18px;
+}
+
+.farms-lista-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.farm-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.farm-item:hover {
+    background-color: var(--bg-hover);
+}
+
+.farm-checkbox {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    background-color: var(--bg-main);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all var(--transition);
+}
+
+.farm-checkbox:hover {
+    border-color: #00CED1;
+}
+
+.farm-checkbox.checked {
+    border-color: #00CED1;
+    background-color: #00CED1;
+}
+
+.farm-checkbox.checked::after {
+    content: '✓';
+    color: #00CED1;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.farm-name {
+    flex: 1;
+    color: var(--text-main);
+    font-size: 14px;
+}
+
 @media (max-width: 768px) {
+    .farms-layout {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .farms-divisoria {
+        display: none;
+    }
+
     .world-card {
         flex-direction: column;
         align-items: flex-start;

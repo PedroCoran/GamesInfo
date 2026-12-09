@@ -14,11 +14,9 @@
         <div class="header-content">
             <div class="logo">
                 <img src="/static/images/jogos.png" alt="GamesInfo" class="logo-img">
-                <div class="title-slogan">
-                    <span class="logo-text">GamesInfo</span>
-                    <span class="slogan">Um site para quem gosta de ser bem informado sobre jogos!</span>
-                </div>
+                <span class="logo-text">GamesInfo</span>
             </div>
+            <span class="slogan">Um site para quem gosta de ser bem informado sobre jogos!</span>
             <div class="header-search">
                 <div class="search-container">
                     <input type="text" id="header-search-input" placeholder="Pesquisar jogos aqui..." autocomplete="off">
@@ -171,7 +169,7 @@
                     <h1 class="page-title centered">Mundos do Minecraft</h1>
                 </div>
 
-                <p class="subtitle">Exporte os mundos de Minecraft seus!</p>
+                <p class="subtitle">Exporte seu mundo do Minecraft aqui!</p>
 
                 <div class="mundo-section">
                     <div class="import-card">
@@ -199,12 +197,22 @@
                 </div>
 
                 <div class="farms-section" style="margin-top:24px;">
-                    <div class="farms-header" style="display:flex; justify-content:space-between; align-items:center;">
-                        <h3>Farms</h3>
-                        <button class="btn btn-small" onclick="addFarmField()" style="padding:6px 12px; font-size:18px;">+</button>
-                    </div>
-                    <div id="farms-list" class="farms-list">
-                        <!-- Campos de farms sera exibido aqui -->
+                    <div class="farms-layout">
+                        <div class="farms-cadastro">
+                            <h3>Farm's</h3>
+                            <div class="farm-cadastro-group" style="display:flex; gap:8px; align-items:flex-end;">
+                                <input type="text" id="farm-cadastro-input" placeholder="Nome da farm..." maxlength="50">
+                                <button class="btn btn-primary btn-small" onclick="addFarmFromInput()" style="padding:10px 16px;">Adicionar</button>
+                            </div>
+                            <p class="farm-cadastro-hint" style="color:var(--text-muted); font-size:12px; margin-top:6px;">Digite o nome da farm e pressione Enter ou clique em Adicionar.</p>
+                        </div>
+                        <div class="farms-divisoria" style="border-left:1px solid var(--border); height:auto; min-height:200px; margin:0 16px;"></div>
+                        <div class="farms-lista">
+                            <h3>Farm's adicionadas pelo usuário:</h3>
+                            <div id="farms-lista" class="farms-lista-items">
+                                <!-- Farms adicionadas sera exibido aqui -->
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
