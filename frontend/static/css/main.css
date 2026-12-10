@@ -1484,6 +1484,17 @@ a:hover {
     border: none;
 }
 
+/* Botao Exportar - verde claro */
+.btn-export {
+    background-color: #4CAF50;
+    color: #fff;
+    border: none;
+}
+
+.btn-export:hover:not(:disabled) {
+    background-color: #45a049;
+}
+
 .worlds-section {
     margin-bottom: 24px;
 }
@@ -1661,7 +1672,7 @@ a:hover {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px;
+    padding: 12px;
     background-color: var(--bg-panel);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -1672,8 +1683,8 @@ a:hover {
 }
 
 .farm-checkbox {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     border: 2px solid var(--border);
     border-radius: 4px;
     background-color: var(--bg-main);
@@ -1696,15 +1707,85 @@ a:hover {
 
 .farm-checkbox.checked::after {
     content: '✓';
-    color: #00CED1;
+    color: #fff;
     font-weight: bold;
-    font-size: 14px;
+    font-size: 16px;
+}
+
+.farm-content {
+    flex: 1;
+    min-width: 0;
 }
 
 .farm-name {
-    flex: 1;
+    font-weight: 600;
     color: var(--text-main);
     font-size: 14px;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.farm-dificuldade {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    white-space: nowrap;
+}
+
+.farm-dificuldade.facil { color: #4CAF50; }
+.farm-dificuldade.medio { color: #FFC107; }
+.farm-dificuldade.dificil { color: #F44336; }
+
+.farm-descricao {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    margin-top: 4px;
+    white-space: pre-wrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+.farm-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.farm-actions .icon-btn {
+    padding: 8px;
+    font-size: 14px;
+}
+
+.farm-actions .btn-detalhes {
+    background-color: var(--accent);
+    color: #2a1a12;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.farm-actions .btn-detalhes:hover {
+    background-color: var(--accent-hover);
+}
+
+.farm-actions .btn-excluir {
+    background-color: var(--danger);
+    color: #fff;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.farm-actions .btn-excluir:hover {
+    background-color: #8b1a1a;
 }
 
 @media (max-width: 768px) {
@@ -1731,4 +1812,158 @@ a:hover {
     .world-actions {
         margin-top: 8px;
     }
+}
+
+/* Botao Exportar - verde claro */
+.btn-export {
+    background-color: #4CAF50;
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--transition);
+}
+
+.btn-export:hover:not(:disabled) {
+    background-color: #45a049;
+}
+
+/* Modal de Detalhes da Farm */
+.farm-detalhes-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 3000;
+}
+
+.farm-detalhes-content {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.farm-detalhes-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background-color: var(--bg-panel);
+}
+
+.farm-detalhes-header h3 {
+    margin: 0;
+    color: var(--text-main);
+    font-size: 18px;
+}
+
+.farm-detalhes-body {
+    padding: 20px;
+    overflow-y: auto;
+    max-height: 400px;
+}
+
+.farm-detalhes-nome {
+    margin-bottom: 20px;
+}
+
+.farm-detalhes-nome label {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.farm-detalhes-nome input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    font-size: 14px;
+}
+
+.farm-detalhes-descricao {
+    margin-bottom: 20px;
+}
+
+.farm-detalhes-descricao label {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.farm-detalhes-descricao textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+}
+
+.farm-detalhes-dificuldade {
+    margin-bottom: 20px;
+}
+
+.farm-detalhes-dificuldade label {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.dificuldade-opcoes {
+    display: flex;
+    gap: 10px;
+}
+
+.dificuldade-btn {
+    padding: 10px 16px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+}
+
+.dificuldade-btn:hover {
+    border-color: var(--accent);
+}
+
+.dificuldade-btn.selecionado {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.farm-detalhes-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    background-color: var(--bg-panel);
 }

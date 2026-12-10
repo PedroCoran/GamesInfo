@@ -176,8 +176,8 @@
                         <h3>Importar Mundo</h3>
                         <p>Selecione a pasta do mundo do Minecraft para adicionar ao GamesInfo.</p>
                         <div class="import-actions" style="display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap;">
-                            <button class="btn btn-primary" onclick="importMinecraftWorld()">
-                                <span>📂</span> Exportar
+                            <button class="btn btn-export" onclick="importMinecraftWorld()">
+                                Exportar
                             </button>
                             <input type="file" id="minecraft-world-file" accept=".zip,.mcworld" style="display:none;" onchange="importMinecraftWorldZip(this)">
                         </div>
@@ -197,6 +197,7 @@
                 </div>
 
                 <div class="farms-section" style="margin-top:24px;">
+                    <div class="divisoria-fazendas" style="margin:24px 0; border-top:1px solid var(--border);"></div>
                     <div class="farms-layout">
                         <div class="farms-cadastro">
                             <h3>Farm's</h3>
@@ -206,7 +207,7 @@
                             </div>
                             <p class="farm-cadastro-hint" style="color:var(--text-muted); font-size:12px; margin-top:6px;">Digite o nome da farm e pressione Enter ou clique em Adicionar.</p>
                         </div>
-                        <div class="farms-divisoria" style="border-left:1px solid var(--border); height:auto; min-height:200px; margin:0 16px;"></div>
+                        <div class="farms-divisoria" style="border-left:1px solid var(--border); height:auto; min-height:250px; margin:0 16px;"></div>
                         <div class="farms-lista">
                             <h3>Farm's adicionadas pelo usuário:</h3>
                             <div id="farms-lista" class="farms-lista-items">

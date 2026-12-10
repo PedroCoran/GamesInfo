@@ -264,7 +264,7 @@ function loadSettingsUI() {
             updateThemeVisual(saved);
             const hint = document.getElementById('theme-current');
             const themeNames = { black: 'Preto', white: 'Branco', brown: 'Marrom' };
-            if (hint) hint.textContent = themeNames[saved] || saved;
+            if (hint) hint.textContent = themeNames[saved] || theme;
         }
     } catch (e) {}
 }
@@ -400,24 +400,8 @@ async function addBoss() {
     }
 }
 
-// Exporta para uso global
-window.initMain = initMain;
-window.setTheme = setTheme;
-window.selectTheme = selectTheme;
-window.saveWeights = saveWeights;
-window.createBackup = createBackup;
-window.loadTheme = loadTheme;
-window.loadSettingsUI = loadSettingsUI;
-window.showAddAchievementForm = showAddAchievementForm;
-window.hideAddAchievementForm = hideAddAchievementForm;
-window.addAchievement = addAchievement;
-window.showAddBossForm = showAddBossForm;
-window.hideAddBossForm = hideAddBossForm;
-window.addBoss = addBoss;
-window.updateUserDisplay = updateUserDisplay;
+// ===== SISTEMA DE FAZENDAS DO MINECRAFT =====
 
-// Funcoes globais para mundos do Minecraft
-let minecraftWorlds = [];
 let farms = [];
 
 // IndexedDB para armazenamento de mundos e farms
@@ -490,7 +474,6 @@ async function loadMinecraftWorlds() {
             worlds = await dbGetAll(db, 'worlds');
             db.close();
         }
-        minecraftWorlds = worlds;
         renderMinecraftWorlds(worlds);
     } catch (error) {
         console.error('Erro ao carregar mundos:', error);
@@ -508,7 +491,7 @@ function renderMinecraftWorlds(worlds) {
         return;
     }
 
-    worlds.forEach((world, index) => {
+    worlds.forEach((world) => {
         const card = document.createElement('div');
         card.className = 'world-card';
         const cover = world.cover_url || '/static/images/placeholder.svg';
@@ -563,15 +546,12 @@ function importMinecraftWorldZip(fileInput) {
                 const worlds = stored ? JSON.parse(stored) : [];
                 worlds.push(worldData);
                 localStorage.setItem('gamesinfo_worlds', JSON.stringify(worlds));
-                minecraftWorlds = worlds;
             } else {
                 await dbAdd(db, 'worlds', worldData);
-                const updated = await dbGetAll(db, 'worlds');
-                minecraftWorlds = updated;
                 db.close();
             }
 
-            renderMinecraftWorlds(minecraftWorlds);
+            loadMinecraftWorlds();
             showToast(' Mundo adicionado com sucesso! ', 'info');
         } catch (error) {
             console.error('Erro ao importar mundo:', error);
@@ -591,20 +571,17 @@ async function removeMinecraftWorld(worldId) {
     if (!confirm('Tem certeza que deseja remover este mundo?')) return;
 
     try {
-        let db = await initMinecraftDB();
+        const db = await initMinecraftDB();
         if (db === 'localStorage') {
             const stored = localStorage.getItem('gamesinfo_worlds');
             const worlds = stored ? JSON.parse(stored) : [];
             const filtered = worlds.filter(w => w.id !== worldId);
             localStorage.setItem('gamesinfo_worlds', JSON.stringify(filtered));
-            minecraftWorlds = filtered;
         } else {
             await dbDelete(db, 'worlds', worldId);
-            const updated = await dbGetAll(db, 'worlds');
-            minecraftWorlds = updated;
             db.close();
         }
-        renderMinecraftWorlds(minecraftWorlds);
+        loadMinecraftWorlds();
         showToast('Mundo removido', 'info');
     } catch (error) {
         console.error('Erro ao remover mundo:', error);
@@ -627,7 +604,7 @@ async function loadFarms() {
             farmItems = await dbGetAll(db, 'farms');
             db.close();
         }
-        farms = farmItems;
+
         renderFarms(farmItems);
     } catch (error) {
         console.error('Erro ao carregar farms:', error);
@@ -648,13 +625,24 @@ function renderFarms(farmItems) {
     farmItems.forEach((farm) => {
         const div = document.createElement('div');
         div.className = 'farm-item';
+        div.id = 'farm-' + (farm.id || farm.tempId || Date.now());
+
         const isChecked = farm.completed ? 'checked' : '';
-        const checkMark = farm.completed ? '✓' : '';
+        const dificuldadeClass = farm.dificuldade ? farm.dificuldade.toLowerCase() : '';
+        const descricaoHtml = farm.descricao ? `<div class="farm-descricao">${escapeHtml(farm.descricao)}</div>` : '';
+
         div.innerHTML = `
-            <div class="farm-checkbox ${isChecked}" onclick="toggleFarm('${div.id}')" title="${farm.completed ? 'Desmarcar como concluída' : 'Marcar como concluída'}">${checkMark}</div>
-            <div class="farm-name">${escapeHtml(farm.name)}</div>
+            <div class="farm-checkbox ${isChecked}" onclick="toggleFarm('${div.id}')" title="${farm.completed ? 'Desmarcar como concluída' : 'Marcar como concluída'}"></div>
+            <div class="farm-content">
+                <div class="farm-name">${escapeHtml(farm.name)}</div>
+                ${farm.dificuldade ? `<div class="farm-dificuldade ${dificuldadeClass}">Dificuldade: ${farm.dificuldade}</div>` : ''}
+                ${descricaoHtml}
+            </div>
+            <div class="farm-actions">
+                <button class="icon-btn btn-detalhes" onclick="abrirDetalhesFarm('${div.id}')" title="Detalhes">Detalhes</button>
+                <button class="icon-btn btn-excluir" onclick="removeFarmField('${div.id}')" title="Excluir">✕</button>
+            </div>
         `;
-        div.id = 'farm-' + (farm.id || Date.now());
         list.appendChild(div);
     });
 }
@@ -687,6 +675,8 @@ async function addFarmToDB(name) {
         const farmData = {
             name: name,
             completed: false,
+            dificuldade: '',
+            descricao: '',
             createdAt: new Date().toISOString()
         };
 
@@ -695,15 +685,12 @@ async function addFarmToDB(name) {
             let farmItems = stored ? JSON.parse(stored) : [];
             farmItems.push(farmData);
             localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
-            farms = farmItems;
         } else {
             await dbAdd(db, 'farms', farmData);
-            const updated = await dbGetAll(db, 'farms');
-            farms = updated;
             db.close();
         }
 
-        renderFarms(farms);
+        loadFarms();
         showToast('Farm adicionada com sucesso', 'success');
     } catch (error) {
         console.error('Erro ao adicionar farm:', error);
@@ -745,7 +732,6 @@ async function toggleFarm(divId) {
             if (item) {
                 item.completed = newCompleted;
                 localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
-                farms = farmItems;
             }
         } else {
             const existing = await dbGetAll(db, 'farms');
@@ -754,14 +740,138 @@ async function toggleFarm(divId) {
                 match.completed = newCompleted;
                 await dbAdd(db, 'farms', match);
             }
-            const updated = await dbGetAll(db, 'farms');
-            farms = updated;
             db.close();
         }
 
-        renderFarms(farms);
+        loadFarms();
     } catch (error) {
         console.error('Erro ao alternar farm:', error);
+    }
+}
+
+// Abrir modal de detalhes da farm
+function abrirDetalhesFarm(divId) {
+    const div = document.getElementById(divId);
+    if (!div) return;
+
+    const farmId = div.id.replace('farm-', '');
+    const farm = farms.find(f => f.id == farmId || f.tempId === divId);
+
+    if (!farm) return;
+
+    // Criar modal
+    const modal = document.createElement('div');
+    modal.className = 'farm-detalhes-modal';
+    modal.innerHTML = `
+        <div class="farm-detalhes-content">
+            <div class="farm-detalhes-header">
+                <h3>Detalhes da Farm</h3>
+                <button class="icon-btn" onclick="fecharDetalhesFarm()" title="Fechar">✕</button>
+            </div>
+            <div class="farm-detalhes-body">
+                <div class="farm-detalhes-nome">
+                    <label>Nome da Farm:</label>
+                    <input type="text" id="detalhes-farm-nome" value="${escapeHtml(farm.name)}" readonly>
+                </div>
+                <div class="farm-detalhes-descricao">
+                    <label>Descrição:</label>
+                    <textarea id="detalhes-farm-descricao" rows="4">${escapeHtml(farm.descricao || '')}</textarea>
+                </div>
+                <div class="farm-detalhes-dificuldade">
+                    <label>Dificuldade:</label>
+                    <div class="dificuldade-opcoes">
+                        <button type="button" class="dificuldade-btn ${farm.dificuldade === 'Fácil' ? 'selecionado' : ''}" onclick="selecionarDificuldade(this, 'Fácil')" data-dificuldade="Fácil">Fácil</button>
+                        <button type="button" class="dificuldade-btn ${farm.dificuldade === 'Médio' ? 'selecionado' : ''}" onclick="selecionarDificuldade(this, 'Médio')" data-dificuldade="Médio">Médio</button>
+                        <button type="button" class="dificuldade-btn ${farm.dificuldade === 'Difícil' ? 'selecionado' : ''}" onclick="selecionarDificuldade(this, 'Difícil')" data-dificuldade="Difícil">Difícil</button>
+                    </div>
+                    <input type="hidden" id="detalhes-farm-dificuldade-valor" value="${farm.dificuldade || ''}">
+                </div>
+            </div>
+            <div class="farm-detalhes-footer">
+                <button class="btn btn-secondary" onclick="fecharDetalhesFarm()">Cancelar</button>
+                <button class="btn btn-primary" onclick="salvarDetalhesFarm('${div.id}')">Salvar</button>
+            </div>
+        </div>
+    `;
+    modal.style.position = 'fixed';
+    modal.style.top = '0';
+    modal.style.left = '0';
+    modal.style.width = '100%';
+    modal.style.height = '100%';
+    modal.style.backgroundColor = 'rgba(0,0,0,0.7)';
+    modal.style.display = 'flex';
+    modal.style.justifyContent = 'center';
+    modal.style.alignItems = 'center';
+    modal.style.zIndex = '3000';
+    modal.id = 'farm-detalhes-modal';
+    document.body.appendChild(modal);
+
+    // Fechar ao clicar fora do modal
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            fecharDetalhesFarm();
+        }
+    });
+}
+
+function selecionarDificuldade(btn, dificuldade) {
+    const botoes = btn.parentElement.querySelectorAll('.dificuldade-btn');
+    botoes.forEach(b => b.classList.remove('selecionado'));
+    btn.classList.add('selecionado');
+    document.getElementById('detalhes-farm-dificuldade-valor').value = dificuldade;
+}
+
+function fecharDetalhesFarm() {
+    const modal = document.getElementById('farm-detalhes-modal');
+    if (modal) {
+        modal.remove();
+    }
+}
+
+async function salvarDetalhesFarm(divId) {
+    const nomeInput = document.getElementById('detalhes-farm-nome');
+    const descricaoInput = document.getElementById('detalhes-farm-descricao');
+    const dificuldadeInput = document.getElementById('detalhes-farm-dificuldade-valor');
+
+    const nome = nomeInput.value.trim();
+    const descricao = descricaoInput.value.trim();
+    const dificuldade = dificuldadeInput.value.trim();
+
+    if (!nome) {
+        showToast('Digite um nome para a farm', 'error');
+        return;
+    }
+
+    try {
+        const db = await initMinecraftDB();
+        if (db === 'localStorage') {
+            const stored = localStorage.getItem('gamesinfo_farms');
+            let farmItems = stored ? JSON.parse(stored) : [];
+            const item = farmItems.find(f => f.id == divId.replace('farm-', '') || f.tempId === divId);
+            if (item) {
+                item.nome = nome;
+                item.descricao = descricao;
+                item.dificuldade = dificuldade;
+                localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
+            }
+        } else {
+            const existing = await dbGetAll(db, 'farms');
+            const match = existing.find(f => f.id == divId.replace('farm-', '') || f.tempId === divId);
+            if (match) {
+                match.nome = nome;
+                match.descricao = descricao;
+                match.dificuldade = dificuldade;
+                await dbAdd(db, 'farms', match);
+            }
+            db.close();
+        }
+
+        loadFarms();
+        fecharDetalhesFarm();
+        showToast('Detalhes salvos com sucesso', 'success');
+    } catch (error) {
+        console.error('Erro ao salvar detalhes:', error);
+        showToast('Erro ao salvar detalhes', 'error');
     }
 }
 
@@ -779,22 +889,15 @@ async function removeFarmField(divId) {
             let farmItems = stored ? JSON.parse(stored) : [];
             farmItems = farmItems.filter(f => f.tempId !== divId);
             localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
-            farms = farmItems;
         } else {
             const existing = await dbGetAll(db, 'farms');
             const match = existing.find(f => f.tempId === divId);
             if (match) {
                 await dbDelete(db, 'farms', match.id);
             }
-            const updated = await dbGetAll(db, 'farms');
-            farms = updated;
             db.close();
         }
         div.remove();
-        if (farms.length === 0) {
-            const list = document.getElementById('farms-lista');
-            if (list) list.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:24px;">Nenhuma farm cadastrada ainda.</p>';
-        }
     } catch (error) {
         console.error('Erro ao remover farm:', error);
     }
@@ -824,3 +927,7 @@ window.addFarmFromInput = addFarmFromInput;
 window.initFarmInput = initFarmInput;
 window.toggleFarm = toggleFarm;
 window.removeFarmField = removeFarmField;
+window.abrirDetalhesFarm = abrirDetalhesFarm;
+window.fecharDetalhesFarm = fecharDetalhesFarm;
+window.salvarDetalhesFarm = salvarDetalhesFarm;
+window.selecionarDificuldade = selecionarDificuldade;
