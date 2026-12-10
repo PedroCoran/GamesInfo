@@ -5,18 +5,21 @@
 async function loadLibrary() {
     const grid = document.getElementById('library-grid');
     const empty = document.getElementById('library-empty');
+    const count = document.getElementById('libraryCount');
 
     if (!grid) return;
 
     try {
         grid.innerHTML = '';
-        empty.style.display = 'none';
+        empty.hidden = true;
 
         const response = await LibraryAPI.getLibrary();
         const games = response.games || [];
 
+        if (count) count.textContent = games.length + ' ' + (games.length !== 1 ? 'jogos' : 'jogo');
+
         if (games.length === 0) {
-            empty.style.display = 'block';
+            empty.hidden = false;
             return;
         }
 
@@ -26,29 +29,30 @@ async function loadLibrary() {
         });
     } catch (error) {
         console.error('Erro ao carregar biblioteca:', error);
-        grid.innerHTML = '<p style="color:#9370DB;">Nenhum jogo registrado pelo usuário!!!</p>';
     }
 }
 
 function createGameCard(game) {
-    const card = document.createElement('div');
+    const card = document.createElement('article');
     card.className = 'game-card';
-    card.onclick = function() {
-        window.location.href = '/game/' + game.id;
-    };
 
     const cover = game.cover_url || '/static/images/placeholder.svg';
+    const progress = game.overall_percentage !== null ? Math.round(game.overall_percentage) : 0;
 
     card.innerHTML = `
-        <div class="game-card-thumb">
+        <div class="game-cover">
             <img src="${cover}" alt="Capa de ${escapeHtml(game.name)}" onerror="this.src='/static/images/placeholder.svg'">
         </div>
-        <div class="game-card-info">
-            <div class="game-card-header">
-                <div class="game-card-name">${escapeHtml(game.name)}</div>
-                ${game.release_date ? '<div class="game-card-date">' + escapeHtml(game.release_date) + '</div>' : ''}
-            </div>
-            ${game.description ? '<div class="game-card-summary">' + escapeHtml(game.description) + '</div>' : ''}
+        <div class="game-top">
+            <h3>${escapeHtml(game.name)}</h3>
+            <span class="pill">${progress >= 100 ? 'Concluído' : 'Em andamento'}</span>
+        </div>
+        ${game.release_date ? '<div class="game-meta">' + escapeHtml(game.release_date) + '</div>' : ''}
+        <div class="progress-track"><div class="progress-fill" style="width: ${progress}%"></div></div>
+        <div class="progress-caption"><span>Progresso</span><strong>${progress}%</strong></div>
+        <div class="toolbar" style="margin-top:14px">
+            <button class="btn btn-secondary" data-game-id="${game.id}" style="flex:1;font-size:11px;padding:8px">Atualizar progresso</button>
+            <button class="btn btn-quiet" data-remove-game="${game.id}" title="Remover jogo" style="padding:7px 10px">×</button>
         </div>
     `;
 
@@ -68,5 +72,6 @@ async function refreshLibrary() {
     showToast('Biblioteca atualizada', 'success');
 }
 
+// Exporta funcoes globais
 window.loadLibrary = loadLibrary;
 window.refreshLibrary = refreshLibrary;

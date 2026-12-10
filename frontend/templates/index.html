@@ -1,242 +1,105 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GamesInfo</title>
-    <link rel="icon" type="image/png" href="/static/images/jogos.png">
-    <link rel="stylesheet" href="/static/css/main.css">
-    <link rel="stylesheet" href="/static/css/components.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101114">
+<title>GamesInfo — Seu espaço gamer</title>
+<link rel="icon" type="image/png" href="/static/images/jogos.png">
+<link rel="stylesheet" href="/static/css/main.css">
 </head>
 <body>
-    <!-- Barra Superior -->
-    <header class="top-bar">
-        <div class="header-content">
-            <div class="logo">
-                <img src="/static/images/jogos.png" alt="GamesInfo" class="logo-img">
-                <span class="logo-text">GamesInfo</span>
-            </div>
-            <span class="slogan">Um site para quem gosta de ser bem informado sobre jogos!</span>
-            <div class="header-search">
-                <div class="search-container">
-                    <input type="text" id="header-search-input" placeholder="Pesquisar jogos aqui..." autocomplete="off">
-                    <div id="header-search-loading" class="search-loading" style="display:none;">Buscando...</div>
-                    <div id="header-search-suggestions" class="search-suggestions"></div>
-                </div>
-            </div>
+<div class="app">
+<header class="topbar"><div class="topbar-inner">
+  <div class="brand"><div class="brand-mark">G</div><span>GamesInfo</span></div>
+  <div class="tagline">Seu progresso nos jogos, em um só lugar.</div>
+  <div class="top-search"><input id="globalSearch" class="search-input" placeholder="Pesquisar jogos..." autocomplete="off" aria-label="Pesquisar jogos"><span class="search-symbol">⌕</span></div>
+</div></header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Navegacao principal">
+    <div class="nav-label">Navegacao</div>
+    <button class="nav-btn active" data-view="menu"><span class="nav-icon">&#127966;</span>Menu</button>
+    <button class="nav-btn" data-view="library"><span class="nav-icon">&#128214;</span>Biblioteca</button>
+    <div class="nav-label">Minecraft</div>
+    <button class="nav-btn" data-view="worlds"><span class="nav-icon">&#128186;</span>Mundos</button>
+    <div class="sidebar-bottom"><div class="nav-label">Preferencias</div><button class="nav-btn" data-view="settings"><span class="nav-icon">&#9881;</span>Configuracoes</button></div>
+  </nav>
+  <main class="main">
+    <section class="view active" id="view-menu">
+      <div class="hero"><div class="hero-content">
+        <div class="eyebrow">Sua jornada gamer começa aqui</div>
+        <h1>Jogue. Conquiste.<br>Registre.</h1>
+        <p>Organize sua coleçao, acompanhe conquistas e chefes derrotados e veja o quanto falta para completar seus jogos favoritos.</p>
+        <button class="btn btn-primary" data-go="library">Abrir minha biblioteca  &#8594;</button>
+      </div></div>
+      <div class="section-head"><h2>Visao geral</h2><span class="muted" style="font-size:12px">Seu espaco de jogos</span></div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Jogos na biblioteca</div><div class="stat-value" id="statGames">0</div><div class="stat-note">Jogos registrados por voce</div></div>
+        <div class="stat"><div class="stat-label">Jogos concluídos</div><div class="stat-value" id="statDone">0</div><div class="stat-note">Jornadas finalizadas</div></div>
+        <div class="stat"><div class="stat-label">Mundos registrados</div><div class="stat-value" id="statWorlds">0</div><div class="stat-note">Seus mundos de Minecraft</div></div>
+      </div>
+      <div class="section-head"><h2>Adicionados recentemente</h2><button class="btn btn-quiet" data-go="library">Ver biblioteca  &#8594;</button></div>
+      <div id="recentGames" class="grid"></div>
+      <footer>GamesInfo · Desenvolvido para organizar suas jornadas.</footer>
+    </section>
+
+    <section class="view" id="view-library">
+      <div class="page-head"><div><h1>Biblioteca</h1><p>Todos os jogos que fazem parte da sua coleçao.</p></div><button class="btn btn-primary" id="openAddGame">&#43; Adicionar jogo</button></div>
+      <div class="toolbar" style="margin-bottom:18px"><input id="libraryFilter" class="field" placeholder="Filtrar minha biblioteca..." style="flex:1;max-width:360px"><span class="muted" id="libraryCount" style="font-size:12px"></span></div>
+      <div id="libraryGrid" class="grid"></div>
+      <div id="libraryEmpty" class="empty" hidden><div class="empty-icon">&#128214;</div><h3>Nenhum jogo registrado ainda</h3><p>Adicione um jogo para comecar a acompanhar seu progresso.</p></div>
+    </section>
+
+    <section class="view" id="view-search">
+      <div class="page-head"><div><h1>Pesquisar jogos</h1><p>Encontre um jogo na lista de sugestoes ou registre o seu.</p></div></div>
+      <div class="search-page"><input id="pageSearch" class="field" placeholder="Digite o nome do jogo..." autocomplete="off"><div id="searchResults" class="search-results"></div><p class="muted" style="font-size:12px;margin-top:15px">Esta versao funciona localmente e nao consulta servicos externos. Voce tambem pode adicionar qualquer titulo manualmente.</p></div>
+    </section>
+
+    <section class="view" id="view-worlds">
+      <div class="page-head"><div><h1>Mundos do Minecraft</h1><p>Gerencie seus mundos e mantenha suas farms organizadas.</p></div></div>
+      <div class="world-layout">
+        <div class="world-card"><h3>Adicionar mundo</h3><p>Registre um mundo para encontrá-lo facilmente depois.</p>
+          <div class="toolbar"><input id="worldName" class="field" placeholder="Nome do mundo" style="flex:1"><button id="addWorld" class="btn btn-primary">Adicionar</button></div>
+          <div class="muted" style="font-size:11px;margin-top:10px">Voce também pode selecionar um arquivo .zip ou .mcworld para registrar o nome.</div>
+          <input type="file" id="worldFile" accept=".zip,.mcworld" style="display:none"><button class="btn btn-secondary" id="chooseWorld" style="margin-top:12px">Selecionar arquivo</button>
         </div>
-    </header>
+        <div class="world-card"><h3>Meus mundos</h3><p>Lista dos mundos registrados.</p><div id="worldList" class="world-list"></div></div>
+      </div>
+      <div class="section-head"><h2>Farm's</h2><span class="muted" style="font-size:12px">Anotacoes dos seus projetos</span></div>
+      <div class="panel farm-layout">
+        <div><h3 style="font-size:15px;margin:0 0 5px">Nova farm</h3><p class="muted" style="font-size:12px;margin:0 0 14px">Dê um nome para sua próxima farm.</p><div class="toolbar"><input id="farmName" class="field" placeholder="Nome da farm..." maxlength="50" style="flex:1"><button id="addFarm" class="btn btn-primary">Adicionar</button></div></div>
+        <div><h3 style="font-size:15px;margin:0 0 12px">Farms adicionadas</h3><div id="farmList" class="farm-list"></div></div>
+      </div>
+    </section>
 
-    <div class="container">
-        <!-- Barra de Navegacao Principal (vertical) -->
-        <nav class="main-nav">
-            <ul class="nav-menu">
-                <li class="nav-item active" data-view="menu">
-                    <span class="nav-text">Menu</span>
-                </li>
-                <li class="nav-item" data-view="library">
-                    <span class="nav-text">Biblioteca</span>
-                </li>
-                <li class="nav-separator">
-                    <span class="separator-text">Minecraft</span>
-                </li>
-                <li class="nav-item" data-view="mundo">
-                    <span class="nav-text">Mundos</span>
-                </li>
-                <li class="nav-separator">
-                    <span class="separator-text">Sistema</span>
-                </li>
-                <li class="nav-item" data-view="settings" style="margin-top: auto;">
-                    <span class="nav-text">Configurações</span>
-                </li>
-            </ul>
-        </nav>
-
-        <!-- Linha divisoria entre navegacao e conteudo -->
-        <div class="nav-divider"></div>
-
-        <!-- Area Principal -->
-        <main class="main-content">
-            <!-- Pagina Menu -->
-            <section id="view-menu" class="view active">
-                <!-- Icones decorativos nos quatro cantos -->
-                <div class="menu-decor decor-top-left">
-                    <img src="/static/images/game-boy.png" alt="Game Boy" class="decor-icon">
-                </div>
-                <div class="menu-decor decor-top-right">
-                    <img src="/static/images/torre-pc.png" alt="PC Gamer" class="decor-icon">
-                </div>
-                <div class="menu-decor decor-bottom-left">
-                    <img src="/static/images/controle-de-video-game2.png" alt="Controle" class="decor-icon">
-                </div>
-                <div class="menu-decor decor-bottom-right">
-                    <img src="/static/images/controle-de-video-game.png" alt="Controle" class="decor-icon">
-                </div>
-
-                <div class="menu-page">
-                    <div class="menu-title">GamesInfo</div>
-                    <div class="menu-subtitle">Organize sua jornada pelos jogos, acompanhe suas conquistas, registre chefes derrotados e descubra quanto falta para completar seus jogos favoritos. Mantenha todo o seu progresso organizado em um só lugar.</div>
-                    <div class="menu-footer">Desenvolvido por Pedro Julio Coran</div>
-                </div>
-            </section>
-
-            <!-- Biblioteca -->
-            <section id="view-library" class="view">
-                <div class="page-header centered">
-                    <h1 class="page-title centered library-title">Biblioteca</h1>
-                    <button class="btn btn-secondary" onclick="refreshLibrary()">Atualizar</button>
-                </div>
-                <!-- Mensagem de biblioteca vazia, centralizada abaixo do titulo -->
-                <div id="library-empty" class="empty-state centered" style="display:none;">
-                    <div class="empty-icon"></div>
-                    <h3>Nenhum jogo registrado pelo usuário!!!</h3>
-                    <p>Pesquise um jogo acima e selecione para adicionar à sua biblioteca.</p>
-                </div>
-                <div id="library-grid" class="library-grid">
-                    <!-- Jogos serao inseridos aqui via JavaScript -->
-                </div>
-            </section>
-
-            <!-- Configuracoes -->
-            <section id="view-settings" class="view">
-                <div class="page-header centered">
-                    <h1 class="page-title centered">Configurações</h1>
-                </div>
-
-                <div class="settings-tabs">
-                    <div class="tab-btn active" data-tab="theme">Tema</div>
-                </div>
-
-                <!-- Tema -->
-                <div id="tab-theme" class="tab-content active">
-                    <div class="settings-card">
-                        <div class="theme-layout">
-                            <div class="theme-options">
-                                <div class="theme-option" id="theme-option-black" onclick="selectTheme('black')">
-                                    <div class="theme-preview" style="background: linear-gradient(135deg, #0a0a0a, #141414);"></div>
-                                    <div class="theme-info">
-                                        <div class="theme-name">Preto</div>
-                                        <div class="theme-desc">Tema escuro padrao</div>
-                                    </div>
-                                    <div class="theme-check" id="theme-check-black">✓</div>
-                                </div>
-                                <div class="theme-option" id="theme-option-white" onclick="selectTheme('white')">
-                                    <div class="theme-preview" style="background: linear-gradient(135deg, #fdfaf5, #f0e6d9);"></div>
-                                    <div class="theme-info">
-                                        <div class="theme-name">Branco</div>
-                                        <div class="theme-desc">Tema claro (bege)</div>
-                                    </div>
-                                    <div class="theme-check" id="theme-check-white">✓</div>
-                                </div>
-                                <div class="theme-option" id="theme-option-brown" onclick="selectTheme('brown')">
-                                    <div class="theme-preview" style="background: linear-gradient(135deg, #4a342a, #5a4234);"></div>
-                                    <div class="theme-info">
-                                        <div class="theme-name">Marrom</div>
-                                        <div class="theme-desc">Tema marrom medio</div>
-                                    </div>
-                                    <div class="theme-check" id="theme-check-brown">✓</div>
-                                </div>
-                            </div>
-                            <div class="theme-description">
-                                <h3>Personalização do Tema</h3>
-                                <p>Escolha a aparência do site.</p>
-                                <p class="theme-hint" id="theme-hint">Tema aplicado: <span id="theme-current" style="color:#8FA6B8;">Preto</span></p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Barra de Pesquisa Global (integrada na area principal) -->
-            <section id="view-search-global" class="view">
-                <div class="page-header centered">
-                    <h1 class="page-title centered">Pesquisar Jogos</h1>
-                </div>
-
-                <div class="search-section">
-                    <div class="search-container">
-                        <input type="text" id="search-input" placeholder="Pesquise qualquer jogo..." autocomplete="off">
-                        <div id="search-loading" class="search-loading" style="display:none;">Buscando...</div>
-                        <div id="search-suggestions" class="search-suggestions"></div>
-                    </div>
-                    <p class="search-help">Digite o nome de um jogo para pesquisar em fontes globais (Wikidata, IGDB, Steam).</p>
-                </div>
-            </section>
-
-            <!-- Mundos do Minecraft -->
-            <section id="view-mundo" class="view">
-                <div class="page-header centered">
-                    <h1 class="page-title centered">Mundos do Minecraft</h1>
-                </div>
-
-                <p class="subtitle">Exporte seu mundo do Minecraft aqui!</p>
-
-                <div class="mundo-section">
-                    <div class="import-card">
-                        <h3>Importar Mundo</h3>
-                        <p>Selecione a pasta do mundo do Minecraft para adicionar ao GamesInfo.</p>
-                        <div class="import-actions" style="display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap;">
-                            <button class="btn btn-export" onclick="importMinecraftWorld()">
-                                Exportar
-                            </button>
-                            <input type="file" id="minecraft-world-file" accept=".zip,.mcworld" style="display:none;" onchange="importMinecraftWorldZip(this)">
-                        </div>
-                        <div id="minecraft-import-status" style="margin-top:12px; padding:12px; border-radius:var(--radius); display:none;"></div>
-                    </div>
-                </div>
-
-                <div class="mundo-divider" style="margin:24px 0; border-top:1px solid var(--border);"></div>
-
-                <div class="worlds-section">
-                    <div class="worlds-header">
-                        <h3>Meus Mundos</h3>
-                    </div>
-                    <div id="minecraft-worlds-grid" class="worlds-grid">
-                        <!-- Mundos importados sera exibidos aqui -->
-                    </div>
-                </div>
-
-                <div class="farms-section" style="margin-top:24px;">
-                    <div class="divisoria-fazendas" style="margin:24px 0; border-top:1px solid var(--border);"></div>
-                    <div class="farms-layout">
-                        <div class="farms-cadastro">
-                            <h3>Farm's</h3>
-                            <div class="farm-cadastro-group" style="display:flex; gap:8px; align-items:flex-end;">
-                                <input type="text" id="farm-cadastro-input" placeholder="Nome da farm..." maxlength="50">
-                                <button class="btn btn-primary btn-small" onclick="addFarmFromInput()" style="padding:10px 16px;">Adicionar</button>
-                            </div>
-                            <p class="farm-cadastro-hint" style="color:var(--text-muted); font-size:12px; margin-top:6px;">Digite o nome da farm e pressione Enter ou clique em Adicionar.</p>
-                        </div>
-                        <div class="farms-divisoria" style="border-left:1px solid var(--border); height:auto; min-height:250px; margin:0 16px;"></div>
-                        <div class="farms-lista">
-                            <h3>Farm's adicionadas pelo usuário:</h3>
-                            <div id="farms-lista" class="farms-lista-items">
-                                <!-- Farms adicionadas sera exibido aqui -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <script src="/static/js/api.js"></script>
-    <script src="/static/js/search.js"></script>
-    <script src="/static/js/library.js"></script>
-    <script src="/static/js/main.js"></script>
-
-    <script>
-        // Inicializa a aplicacao
-        document.addEventListener('DOMContentLoaded', () => {
-            initMain();
-        });
-
-        // Registra Service Worker para cache e funcionamento offline
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/static/js/sw.js')
-                .then((reg) => console.log('SW registrado:', reg.scope))
-                .catch((err) => console.log('Erro no SW:', err));
-        }
-    </script>
+    <section class="view" id="view-settings">
+      <div class="page-head"><div><h1>Configuracoes</h1><p>Personalize a aparencia do GamesInfo.</p></div></div>
+      <div class="panel settings-card"><h3 style="margin:0;font-size:16px">Aparencia</h3><p class="muted" style="font-size:12px;margin:5px 0 0">Escolha o tema que prefere utilizar.</p>
+        <div class="theme-options">
+          <button class="theme-option selected" data-theme="black"><div class="theme-preview" style="background:linear-gradient(135deg,#101114,#292d35)"></div><strong>Preto</strong><small>Escuro e discreto</small></button>
+          <button class="theme-option" data-theme="light"><div class="theme-preview" style="background:linear-gradient(135deg,#f4f3f0,#fff)"></div><strong>Claro</strong><small>Leve e minimalista</small></button>
+          <button class="theme-option" data-theme="brown"><div class="theme-preview" style="background:linear-gradient(135deg,#211b18,#493a31)"></div><strong>Marrom</strong><small>Quente e aconchegante</small></button>
+        </div>
+      </div>
+      <div class="panel" style="max-width:760px;margin-top:15px"><h3 style="margin:0 0 5px;font-size:15px">Armazenamento</h3><p class="muted" style="font-size:12px;margin:0 0 14px">Seus dados ficam salvos localmente neste navegador.</p><button id="exportData" class="btn btn-secondary">Exportar meus dados (.json)</button> <button id="clearData" class="btn btn-quiet">Limpar dados</button></div>
+    </section>
+  </main>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="modal-backdrop" id="gameModal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <h2 id="modalTitle">Adicionar jogo</h2><p>Registre um título na sua biblioteca.</p>
+  <label for="gameName">Nome do jogo</label><input id="gameName" class="field" placeholder="Ex.: Minecraft" maxlength="80">
+  <label for="gameYear">Ano de lançamento (opcional)</label><input id="gameYear" class="field" placeholder="Ex.: 2011" inputmode="numeric" maxlength="4">
+  <label for="gameProgress">Progresso inicial (%)</label><input id="gameProgress" class="field" type="number" min="0" max="100" value="0">
+  <div class="modal-actions"><button class="btn btn-quiet" id="cancelGame">Cancelar</button><button class="btn btn-primary" id="saveGame">Salvar jogo</button></div>
+</div></div>
+<script src="/static/js/api.js"></script>
+<script src="/static/js/search.js"></script>
+<script src="/static/js/library.js"></script>
+<script src="/static/js/main.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => { initMain(); });
+</script>
 </body>
 </html>

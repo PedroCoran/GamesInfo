@@ -137,22 +137,19 @@ const BackupAPI = {
 };
 
 // Notificacoes
+let toastTimer = null;
 function showToast(message, type = 'info') {
-    const container = document.getElementById('toast-container') || createToastContainer();
-    const toast = document.createElement('div');
-    toast.className = 'toast ' + type;
-    toast.textContent = message;
-    container.appendChild(toast);
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
-    }, 3000);
+    const container = document.getElementById('toast') || createToastContainer();
+    container.textContent = message;
+    container.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => container.classList.remove('show'), 2400);
 }
 
 function createToastContainer() {
     const container = document.createElement('div');
-    container.id = 'toast-container';
-    container.className = 'toast-container';
+    container.id = 'toast';
+    container.className = 'toast';
     document.body.appendChild(container);
     return container;
 }

@@ -3,53 +3,14 @@
  */
 
 let weights = { achievements: 50, bosses: 50 };
+let farms = [];
+let minecraftWorlds = [];
 
-// ===== NAVEGACAO ENTRE VIEWS =====
-function initNav() {
-    const buttons = document.querySelectorAll('.nav-item');
+// IndexedDB para armazenamento de mundos e farms
+const DB_NAME = 'GamesInfoDB';
+const DB_VERSION = 1;
 
-    buttons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const view = btn.dataset.view;
-
-            // Remove active de todos
-            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-
-            // Ativa selecionado
-            btn.classList.add('active');
-            const target = document.getElementById('view-' + view);
-            if (target) target.classList.add('active');
-
-            // Carrega dados se for a biblioteca
-            if (view === 'library' && typeof loadLibrary === 'function') {
-                loadLibrary();
-            }
-
-            // Carrega configuracoes se for a aba de configuracoes
-            if (view === 'settings') {
-                if (typeof loadSettingsUI === 'function') {
-                    loadSettingsUI();
-                }
-            }
-
-            // Carrega mundos se for a aba de mundos
-            if (view === 'mundo') {
-                if (typeof loadMinecraftWorlds === 'function') {
-                    loadMinecraftWorlds();
-                }
-                if (typeof loadFarms === 'function') {
-                    loadFarms();
-                }
-                if (typeof initFarmInput === 'function') {
-                    initFarmInput();
-                }
-            }
-        });
-    });
-}
-
-// Inicializacao da pagina principal (sem autenticacao)
+// Inicializacao da pagina principal
 function initMain() {
     initNav();
 
@@ -58,67 +19,113 @@ function initMain() {
 
     // Inicializa busca no cabeçalho
     initHeaderSearch();
+
+    // Renderiza conteudo inicial
+    renderHome();
+    renderLibrary();
+    renderWorlds();
+    renderFarms();
+    applyTheme();
+
+    // Inicializa input de farm
+    initFarmInput();
+}
+
+// ===== NAVEGACAO ENTRE VIEWS =====
+function initNav() {
+    const buttons = document.querySelectorAll('.nav-btn');
+
+    buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const view = btn.dataset.view;
+
+            // Remove active de todos
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+
+            // Ativa selecionado
+            btn.classList.add('active');
+            const target = document.getElementById('view-' + view);
+            if (target) target.classList.add('active');
+
+            // Renderiza conteudo especifco
+            if (view === 'library') {
+                loadLibrary();
+            }
+            if (view === 'worlds') {
+                loadMinecraftWorlds();
+                loadFarms();
+            }
+            if (view === 'menu') {
+                renderHome();
+            }
+        });
+    });
 }
 
 // Busca no cabeçalho
 function initHeaderSearch() {
-    const input = document.getElementById('header-search-input');
-    const suggestionsContainer = document.getElementById('header-search-suggestions');
-    const loadingContainer = document.getElementById('header-search-loading');
-    let debounceTimer = null;
-    let abortController = null;
+    const input = document.getElementById('globalSearch');
+    const container = document.getElementById('search-suggestions');
+    let timer = null;
+    let abortCtrl = null;
 
-    if (!input || !suggestionsContainer) return;
+    if (!input || !container) return;
 
     input.addEventListener('input', (e) => {
-        clearTimeout(debounceTimer);
+        clearTimeout(timer);
         const query = e.target.value.trim();
 
         if (query.length < 2) {
-            suggestionsContainer.style.display = 'none';
+            container.innerHTML = '';
+            container.style.display = 'none';
             return;
         }
 
-        if (abortController) {
-            abortController.abort();
-        }
-        abortController = new AbortController();
+        if (abortCtrl) abortCtrl.abort();
+        abortCtrl = new AbortController();
 
-        loadingContainer.style.display = 'block';
-
-        debounceTimer = setTimeout(async () => {
+        timer = setTimeout(async () => {
             try {
                 const response = await GamesAPI.search(query);
                 const items = response.results || [];
                 renderHeaderSuggestions(items);
-                loadingContainer.style.display = 'none';
-            } catch (error) {
-                console.error('Erro na busca do cabeçalho:', error);
-                loadingContainer.style.display = 'none';
-                if (error.name === 'AbortError') return;
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+                console.error('Erro na busca:', err);
             }
         }, 300);
     });
 
     input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const q = input.value.trim();
+            if (q) {
+                document.getElementById('pageSearch').value = q;
+                performPageSearch(q);
+                showView('search');
+            }
+        }
         if (e.key === 'Escape') {
-            suggestionsContainer.style.display = 'none';
+            container.innerHTML = '';
+            container.style.display = 'none';
             input.value = '';
         }
     });
 
     document.addEventListener('click', (e) => {
-        if (!input.contains(e.target) && !suggestionsContainer.contains(e.target)) {
-            suggestionsContainer.style.display = 'none';
+        if (!input.contains(e.target) && !container.contains(e.target)) {
+            container.innerHTML = '';
+            container.style.display = 'none';
         }
     });
 
     function renderHeaderSuggestions(items) {
-        suggestionsContainer.innerHTML = '';
+        container.innerHTML = '';
         if (!items || items.length === 0) {
-            suggestionsContainer.innerHTML =
-                '<div class="suggestion-item" style="cursor:default; color: var(--text-muted); padding: 10px 14px;">Nenhum jogo encontrado</div>';
-            suggestionsContainer.style.display = 'block';
+            container.innerHTML = '<div class="suggestion-item" style="cursor:default; color: var(--muted); padding: 10px 14px;">Nenhum jogo encontrado</div>';
+            container.style.display = 'block';
             return;
         }
         items.forEach((game) => {
@@ -129,339 +136,132 @@ function initHeaderSearch() {
             if (game.release_date) meta.push(game.release_date);
             if (game.platforms && game.platforms.length) meta.push(game.platforms.join(', '));
             item.innerHTML =
-                '<img src="' + cover + '" class="suggestion-cover" alt="Capa de ' + escapeHtml(game.name) + '" onerror="this.src=\'/static/images/placeholder.svg\'">' +
+                '<img src="' + cover + '" class="suggestion-cover" alt="' + escapeHtml(game.name) + '" onerror="this.src=\'/static/images/placeholder.svg\'">' +
                 '<div class="suggestion-info">' +
                 '<div class="suggestion-name">' + escapeHtml(game.name) + '</div>' +
                 '<div class="suggestion-meta">' + meta.join('  |  ') + '</div>' +
                 '</div>';
             item.addEventListener('click', () => {
                 input.value = game.name;
-                suggestionsContainer.style.display = 'none';
+                container.innerHTML = '';
+                container.style.display = 'none';
                 addGameToLibraryFromHeader(game);
             });
-            suggestionsContainer.appendChild(item);
+            container.appendChild(item);
         });
-        suggestionsContainer.style.display = 'block';
-    }
-
-    async function addGameToLibraryFromHeader(game) {
-        try {
-            const response = await LibraryAPI.addGame({
-                external_id: game.id,
-                name: game.name,
-                slug: game.slug,
-                source: game.source || 'global',
-                cover_url: game.cover_url,
-                release_date: game.release_date,
-                developer: game.developer,
-                publisher: game.publisher,
-                genre: game.genre,
-                platforms: game.platforms || [],
-                franchise: game.franchise,
-                official_site: game.official_site || '',
-                trailer_url: game.trailer_url || '',
-                description: game.description || '',
-                source_info: game.source_info || {},
-            });
-            if (response.game_id) {
-                showToast(game.name + ' adicionado à biblioteca!', 'success');
-                if (typeof loadLibrary === 'function') {
-                    loadLibrary();
-                }
-            }
-        } catch (error) {
-            if (error.message && error.message.includes('ja esta na biblioteca')) {
-                showToast('Este jogo já está na sua biblioteca', 'warning');
-            } else {
-                showToast('Erro ao adicionar jogo', 'error');
-            }
-        }
+        container.style.display = 'block';
     }
 }
 
-// Atualizar exibicao do usuario (removido - sem sistema de contas)
-function updateUserDisplay(name) {
-    // Nao ha mais identificacao de usuario
-}
+// --- HOME / MENU ---
+function renderHome() {
+    document.getElementById('statGames').textContent = data.games.length;
+    document.getElementById('statDone').textContent = data.games.filter(g => g.progress >= 100).length;
+    document.getElementById('statWorlds').textContent = data.worlds.length;
 
-function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-// Tema (cor principal) - funciona sem autenticacao via localStorage
-function loadTheme() {
-    try {
-        const saved = localStorage.getItem('gamesinfo-theme');
-        if (saved) {
-            setTheme(saved, false);
-        }
-    } catch (error) {
-        // localStorage pode nao estar disponível
+    const recent = data.games.slice(-3).reverse();
+    const recentGrid = document.getElementById('recentGames');
+    if (recent.length > 0) {
+        recentGrid.innerHTML = recent.map(gameCard).join('');
+    } else {
+        recentGrid.innerHTML = '<div class="empty" style="grid-column:1/-1;min-height:150px"><div class="empty-icon">🎮</div><h3>Sua biblioteca está esperando</h3><p>Adicione seu primeiro jogo para acompanhar sua jornada.</p></div>';
     }
 }
 
-function setTheme(theme, save = true) {
-    const html = document.documentElement;
-    const radios = document.querySelectorAll('input[name="theme"]');
-
-    html.setAttribute('data-theme', theme);
-
-    // Marca o radio selecionado
-    radios.forEach(radio => {
-        radio.checked = radio.value === theme;
-    });
-
-    // Atualiza o indicador visual dos temas selecionados
-    updateThemeVisual(theme);
-
-    // Atualiza o texto do hint
-    const hint = document.getElementById('theme-current');
-    const themeNames = { black: 'Preto', white: 'Branco', brown: 'Marrom' };
-    if (hint) hint.textContent = themeNames[theme] || theme;
-
-    if (save) {
-        try {
-            localStorage.setItem('gamesinfo-theme', theme);
-        } catch (error) {
-            // Ignora se localStorage nao estiver disponível
-        }
-    }
-}
-
-function updateThemeVisual(theme) {
-    // Remove selected de todas as opcoes
-    document.querySelectorAll('.theme-option').forEach(opt => {
-        opt.classList.remove('selected');
-    });
-    // Adiciona selected na opcao correta
-    const selected = document.getElementById('theme-option-' + theme);
-    if (selected) {
-        selected.classList.add('selected');
-    }
-    // Atualiza os checks
-    ['black', 'white', 'brown'].forEach(t => {
-        const check = document.getElementById('theme-check-' + t);
-        if (check) {
-            check.style.opacity = (t === theme) ? '1' : '0';
-        }
-    });
-}
-
-function selectTheme(theme) {
-    setTheme(theme, true);
-    showToast('Tema alterado para ' + { black: 'Preto', white: 'Branco', brown: 'Marrom' }[theme], 'success');
-}
-
-// Carrega a UI de configuracoes
-function loadSettingsUI() {
-    // Carrega o tema atual
-    try {
-        const saved = localStorage.getItem('gamesinfo-theme');
-        if (saved) {
-            updateThemeVisual(saved);
-            const hint = document.getElementById('theme-current');
-            const themeNames = { black: 'Preto', white: 'Branco', brown: 'Marrom' };
-            if (hint) hint.textContent = themeNames[saved] || theme;
-        }
-    } catch (e) {}
-}
-
-// Pesos de Progresso
-function saveWeights() {
-    const ach = parseInt(document.getElementById('weight-achievements').value) || 50;
-    const boss = parseInt(document.getElementById('weight-bosses').value) || 50;
-
-    if (ach + boss !== 100) {
-        showToast('Os pesos devem somar 100%', 'error');
-        return;
-    }
-
-    weights = { achievements: ach, bosses: boss };
-    showToast('Pesos atualizados', 'success');
-
-    const path = window.location.pathname;
-    const match = path.match(/^\/game\/(\d+)$/);
-    if (match && typeof window.progressUI !== 'undefined') {
-        window.progressUI.loadProgress(parseInt(match[1]), weights);
-    }
-}
-
-async function createBackup() {
-    try {
-        const response = await BackupAPI.create();
-        if (response.message) {
-            showToast('Backup criado: ' + response.filename, 'success');
-        } else {
-            showToast('Erro ao criar backup: ' + (response.error || 'desconhecido'), 'error');
-        }
-    } catch (error) {
-        showToast('Backup não disponível nesta versão', 'info');
-    }
-}
-
-// Funcoes globais para conquistas e chefes (chamadas pelo HTML)
-function showAddAchievementForm() {
-    const form = document.getElementById('add-achievement-form');
-    if (form) form.style.display = 'flex';
-}
-
-function hideAddAchievementForm() {
-    const form = document.getElementById('add-achievement-form');
-    if (form) form.style.display = 'none';
-}
-
-async function addAchievement() {
-    const nameInput = document.getElementById('new-ach-name');
-    const descInput = document.getElementById('new-ach-desc');
-    const iconInput = document.getElementById('new-ach-icon');
-    if (!nameInput) return;
-
-    const name = nameInput.value.trim();
-    const desc = descInput ? descInput.value.trim() : '';
-    const icon = iconInput ? iconInput.value.trim() : '';
-
-    const path = window.location.pathname;
-    const match = path.match(/^\/game\/(\d+)$/);
-    if (!match) {
-        showToast('Nenhum jogo selecionado', 'error');
-        return;
-    }
-    const gameId = parseInt(match[1]);
-
-    if (!name) {
-        showToast('Nome da conquista é obrigatório', 'error');
-        return;
-    }
+// ===== BIBLIOTECA =====
+async function loadLibrary() {
+    const grid = document.getElementById('library-grid');
+    const empty = document.getElementById('library-empty');
+    const countEl = document.getElementById('libraryCount');
+    if (!grid) return;
 
     try {
-        await AchievementsAPI.addAchievement(gameId, { name, description: desc, icon_url: icon });
-        hideAddAchievementForm();
-        if (nameInput) nameInput.value = '';
-        if (descInput) descInput.value = '';
-        if (iconInput) iconInput.value = '';
-        await window.achievementsUI.loadAchievements(gameId);
-        await window.progressUI.loadProgress(gameId, weights);
-        showToast('Conquista adicionada', 'success');
-    } catch (error) {
-        showToast('Erro ao adicionar conquista', 'error');
-    }
-}
+        grid.innerHTML = '';
+        empty.hidden = true;
 
-function showAddBossForm() {
-    const form = document.getElementById('add-boss-form');
-    if (form) form.style.display = 'flex';
-}
+        const response = await LibraryAPI.getLibrary();
+        const games = response.games || [];
 
-function hideAddBossForm() {
-    const form = document.getElementById('add-boss-form');
-    if (form) form.style.display = 'none';
-}
+        if (countEl) countEl.textContent = games.length + ' ' + (games.length !== 1 ? 'jogos' : 'jogo');
 
-async function addBoss() {
-    const nameInput = document.getElementById('new-boss-name');
-    const descInput = document.getElementById('new-boss-desc');
-    const imageInput = document.getElementById('new-boss-image');
-    const notesInput = document.getElementById('new-boss-notes');
-    if (!nameInput) return;
-
-    const name = nameInput.value.trim();
-    const desc = descInput ? descInput.value.trim() : '';
-    const image = imageInput ? imageInput.value.trim() : '';
-    const notes = notesInput ? notesInput.value.trim() : '';
-
-    const path = window.location.pathname;
-    const match = path.match(/^\/game\/(\d+)$/);
-    if (!match) {
-        showToast('Nenhum jogo selecionado', 'error');
-        return;
-    }
-    const gameId = parseInt(match[1]);
-
-    if (!name) {
-        showToast('Nome do chefe é obrigatório', 'error');
-        return;
-    }
-
-    try {
-        await BossesAPI.addBoss(gameId, { name, description: desc, image_url: image, notes: notes });
-        hideAddBossForm();
-        if (nameInput) nameInput.value = '';
-        if (descInput) descInput.value = '';
-        if (imageInput) imageInput.value = '';
-        if (notesInput) notesInput.value = '';
-        await window.bossesUI.loadBosses(gameId);
-        await window.progressUI.loadProgress(gameId, weights);
-        showToast('Chefe adicionado', 'success');
-    } catch (error) {
-        showToast('Erro ao adicionar chefe', 'error');
-    }
-}
-
-// ===== SISTEMA DE FAZENDAS DO MINECRAFT =====
-
-let farms = [];
-
-// IndexedDB para armazenamento de mundos e farms
-const DB_NAME = 'GamesInfoDB';
-const DB_VERSION = 1;
-
-function initMinecraftDB() {
-    return new Promise((resolve, reject) => {
-        if (!window.indexedDB) {
-            resolve('localStorage');
+        if (games.length === 0) {
+            empty.hidden = false;
             return;
         }
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains('worlds')) {
-                db.createObjectStore('worlds', { keyPath: 'id', autoIncrement: true });
-            }
-            if (!db.objectStoreNames.contains('farms')) {
-                db.createObjectStore('farms', { keyPath: 'id', autoIncrement: true });
-            }
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
+
+        games.forEach(game => {
+            grid.appendChild(createGameCard(game));
+        });
+    } catch (error) {
+        console.error('Erro ao carregar biblioteca:', error);
+    }
 }
 
-function dbGetAll(db, storeName) {
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readonly');
-        const store = tx.objectStore(storeName);
-        const getAllReq = store.getAll();
-        getAllReq.onsuccess = () => resolve(getAllReq.result);
-        getAllReq.onerror = () => reject(getAllReq.error);
-    });
+function createGameCard(game) {
+    const card = document.createElement('article');
+    card.className = 'game-card';
+    const cover = game.cover_url || '/static/images/placeholder.svg';
+    const progress = game.overall_percentage !== null ? Math.round(game.overall_percentage) : 0;
+
+    card.innerHTML = `
+        <div class="game-cover">
+            <img src="${cover}" alt="Capa de ${escapeHtml(game.name)}" onerror="this.src='/static/images/placeholder.svg'">
+        </div>
+        <div class="game-top">
+            <h3>${escapeHtml(game.name)}</h3>
+            <span class="pill">${progress >= 100 ? 'Concluído' : 'Em andamento'}</span>
+        </div>
+        ${game.release_date ? '<div class="game-meta">' + escapeHtml(game.release_date) + '</div>' : ''}
+        <div class="progress-track"><div class="progress-fill" style="width: ${progress}%"></div></div>
+        <div class="progress-caption"><span>Progresso</span><strong>${progress}%</strong></div>
+        <div class="toolbar" style="margin-top:14px">
+            <button class="btn btn-secondary" data-game-id="${game.id}" style="flex:1;font-size:11px;padding:8px">Atualizar progresso</button>
+            <button class="btn btn-quiet" data-remove-game="${game.id}" title="Remover jogo" style="padding:7px 10px">×</button>
+        </div>
+    `;
+    return card;
 }
 
-function dbAdd(db, storeName, data) {
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readwrite');
-        const store = tx.objectStore(storeName);
-        const addReq = store.add(data);
-        addReq.onsuccess = () => resolve(addReq.result);
-        addReq.onerror = () => reject(addReq.error);
-    });
+// --- MODAL DE ADICIONAR JOGO ---
+const gameModal = document.getElementById('gameModal');
+const gameNameInput = document.getElementById('gameName');
+const gameYearInput = document.getElementById('gameYear');
+const gameProgressInput = document.getElementById('gameProgress');
+
+function openModal(name = '') {
+    gameNameInput.value = name;
+    gameYearInput.value = '';
+    gameProgressInput.value = 0;
+    gameModal.classList.add('open');
+    gameNameInput.focus();
 }
 
-function dbDelete(db, storeName, id) {
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readwrite');
-        const store = tx.objectStore(storeName);
-        const delReq = store.delete(id);
-        delReq.onsuccess = () => resolve();
-        delReq.onerror = () => reject(delReq.error);
-    });
+function closeModal() {
+    gameModal.classList.remove('open');
 }
 
-// Carrega mundos do Minecraft
+document.getElementById('cancelGame').addEventListener('click', closeModal);
+gameModal.addEventListener('click', (e) => { if (e.target.id === 'gameModal') closeModal(); });
+document.getElementById('saveGame').addEventListener('click', () => {
+    addGame(gameNameInput.value, gameYearInput.value, gameProgressInput.value);
+    closeModal();
+});
+gameNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('saveGame').click(); });
+
+async function addGame(name, year = '', progress = 0) {
+    name = name.trim();
+    if (!name) return showToast('Digite o nome do jogo.');
+    if (data.games.some(g => g.name.toLowerCase() === name.toLowerCase())) return toast('Esse jogo já está na biblioteca.');
+    data.games.push({ id: Date.now() + Math.random(), name, year, progress: Math.max(0, Math.min(100, Number(progress) || 0)) });
+    saveData();
+    renderLibrary();
+    renderHome();
+    toast('Jogo adicionado à biblioteca.');
+}
+
+// --- WORLD'S (MINECRAFT) ---
 async function loadMinecraftWorlds() {
-    const grid = document.getElementById('minecraft-worlds-grid');
+    const grid = document.getElementById('worldList');
     if (!grid) return;
 
     try {
@@ -474,124 +274,34 @@ async function loadMinecraftWorlds() {
             worlds = await dbGetAll(db, 'worlds');
             db.close();
         }
-        renderMinecraftWorlds(worlds);
+        renderWorlds(worlds);
     } catch (error) {
         console.error('Erro ao carregar mundos:', error);
     }
 }
 
-function renderMinecraftWorlds(worlds) {
-    const grid = document.getElementById('minecraft-worlds-grid');
+function renderWorlds(worlds) {
+    const grid = document.getElementById('worldList');
     if (!grid) return;
 
     grid.innerHTML = '';
 
     if (worlds.length === 0) {
-        grid.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:24px;">Nenhum mundo importado ainda.</p>';
+        grid.innerHTML = '<p class="muted" style="font-size:12px">Nenhum mundo registrado.</p>';
         return;
     }
 
-    worlds.forEach((world) => {
-        const card = document.createElement('div');
-        card.className = 'world-card';
-        const cover = world.cover_url || '/static/images/placeholder.svg';
-        card.innerHTML = `
-            <img src="${cover}" alt="Capa de ${escapeHtml(world.name)}" class="world-cover" onerror="this.src='/static/images/placeholder.svg'">
-            <div class="world-info">
-                <div class="world-name">${escapeHtml(world.name)}</div>
-                <div class="world-date">${world.dateAdded}</div>
-            </div>
-            <div class="world-actions">
-                <button class="icon-btn" title="Remover" onclick="removeMinecraftWorld(${world.id})">🗑️</button>
-            </div>
-        `;
-        grid.appendChild(card);
+    worlds.forEach((w, i) => {
+        const item = document.createElement('div');
+        item.className = 'world-item';
+        item.innerHTML = '<span>🌍 ' + escapeHtml(w) + '</span><button class="btn btn-quiet" data-remove-world="' + i + '" style="padding:4px 8px">Remover</button>';
+        grid.appendChild(item);
     });
 }
 
-// Importar mundo do Minecraft via arquivo ZIP/MCWORLD
-function importMinecraftWorld() {
-    const input = document.getElementById('minecraft-world-file');
-    if (input) input.click();
-}
-
-function importMinecraftWorldZip(fileInput) {
-    const file = fileInput.files[0];
-    if (!file) return;
-
-    if (!file.name.endsWith('.zip') && !file.name.endsWith('.mcworld')) {
-        showToast('Selecione um arquivo .zip ou .mcworld valido', 'error');
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-        try {
-            const worldName = file.name.replace(/\.(zip|mcworld)$/i, '');
-            const dateAdded = new Date().toLocaleDateString('pt-BR');
-
-            const worldData = {
-                name: worldName,
-                dateAdded: dateAdded,
-                cover_url: '/static/images/placeholder.svg',
-                source: 'minecraft-import',
-                fileName: file.name,
-                fileSize: file.size,
-                importedAt: new Date().toISOString()
-            };
-
-            let db = await initMinecraftDB();
-            if (db === 'localStorage') {
-                const stored = localStorage.getItem('gamesinfo_worlds');
-                const worlds = stored ? JSON.parse(stored) : [];
-                worlds.push(worldData);
-                localStorage.setItem('gamesinfo_worlds', JSON.stringify(worlds));
-            } else {
-                await dbAdd(db, 'worlds', worldData);
-                db.close();
-            }
-
-            loadMinecraftWorlds();
-            showToast(' Mundo adicionado com sucesso! ', 'info');
-        } catch (error) {
-            console.error('Erro ao importar mundo:', error);
-            showToast('Erro ao importar mundo', 'error');
-        }
-    };
-    reader.onerror = () => {
-        showToast('Erro ao ler o arquivo', 'error');
-    };
-    reader.readAsArrayBuffer(file);
-
-    fileInput.value = '';
-}
-
-// Remover mundo do Minecraft
-async function removeMinecraftWorld(worldId) {
-    if (!confirm('Tem certeza que deseja remover este mundo?')) return;
-
-    try {
-        const db = await initMinecraftDB();
-        if (db === 'localStorage') {
-            const stored = localStorage.getItem('gamesinfo_worlds');
-            const worlds = stored ? JSON.parse(stored) : [];
-            const filtered = worlds.filter(w => w.id !== worldId);
-            localStorage.setItem('gamesinfo_worlds', JSON.stringify(filtered));
-        } else {
-            await dbDelete(db, 'worlds', worldId);
-            db.close();
-        }
-        loadMinecraftWorlds();
-        showToast('Mundo removido', 'info');
-    } catch (error) {
-        console.error('Erro ao remover mundo:', error);
-        showToast('Erro ao remover mundo', 'error');
-    }
-}
-
-// Carrega farms
+// --- FARMS ---
 async function loadFarms() {
-    const list = document.getElementById('farms-lista');
+    const list = document.getElementById('farmList');
     if (!list) return;
 
     try {
@@ -604,7 +314,7 @@ async function loadFarms() {
             farmItems = await dbGetAll(db, 'farms');
             db.close();
         }
-
+        farms = farmItems;
         renderFarms(farmItems);
     } catch (error) {
         console.error('Erro ao carregar farms:', error);
@@ -612,13 +322,13 @@ async function loadFarms() {
 }
 
 function renderFarms(farmItems) {
-    const list = document.getElementById('farms-lista');
+    const list = document.getElementById('farmList');
     if (!list) return;
 
     list.innerHTML = '';
 
     if (farmItems.length === 0) {
-        list.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:24px;">Nenhuma farm cadastrada ainda.</p>';
+        list.innerHTML = '<p class="muted" style="font-size:12px">Nenhuma farm adicionada.</p>';
         return;
     }
 
@@ -628,14 +338,16 @@ function renderFarms(farmItems) {
         div.id = 'farm-' + (farm.id || farm.tempId || Date.now());
 
         const isChecked = farm.completed ? 'checked' : '';
+        const checkMark = farm.completed ? '✓' : '';
         const dificuldadeClass = farm.dificuldade ? farm.dificuldade.toLowerCase() : '';
-        const descricaoHtml = farm.descricao ? `<div class="farm-descricao">${escapeHtml(farm.descricao)}</div>` : '';
+        const dificuldadeHtml = farm.dificuldade ? '<div class="farm-dificuldade ' + dificuldadeClass + '">' + farm.dificuldade + '</div>' : '';
+        const descricaoHtml = farm.descricao ? '<div class="farm-descricao">' + escapeHtml(farm.descricao) + '</div>' : '';
 
         div.innerHTML = `
-            <div class="farm-checkbox ${isChecked}" onclick="toggleFarm('${div.id}')" title="${farm.completed ? 'Desmarcar como concluída' : 'Marcar como concluída'}"></div>
+            <div class="farm-checkbox ${isChecked}" onclick="toggleFarm('${div.id}')" title="${farm.completed ? 'Desmarcar como concluída' : 'Marcar como concluída'}">${checkMark}</div>
             <div class="farm-content">
                 <div class="farm-name">${escapeHtml(farm.name)}</div>
-                ${farm.dificuldade ? `<div class="farm-dificuldade ${dificuldadeClass}">Dificuldade: ${farm.dificuldade}</div>` : ''}
+                ${farm.dificuldade ? '<div class="farm-dificuldade ' + dificuldadeClass + '">' + farm.dificuldade + '</div>' : ''}
                 ${descricaoHtml}
             </div>
             <div class="farm-actions">
@@ -648,7 +360,7 @@ function renderFarms(farmItems) {
 }
 
 function addFarmFromInput() {
-    const input = document.getElementById('farm-cadastro-input');
+    const input = document.getElementById('farmName');
     if (!input) return;
 
     const name = input.value.trim();
@@ -658,7 +370,6 @@ function addFarmFromInput() {
         return;
     }
 
-    // Verificar duplicatas
     if (farms.some(f => f.name.toLowerCase() === name.toLowerCase())) {
         showToast('Esta farm já foi cadastrada', 'warning');
         return;
@@ -685,12 +396,15 @@ async function addFarmToDB(name) {
             let farmItems = stored ? JSON.parse(stored) : [];
             farmItems.push(farmData);
             localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
+            farms = farmItems;
         } else {
             await dbAdd(db, 'farms', farmData);
+            const updated = await dbGetAll(db, 'farms');
+            farms = updated;
             db.close();
         }
 
-        loadFarms();
+        renderFarms(farms);
         showToast('Farm adicionada com sucesso', 'success');
     } catch (error) {
         console.error('Erro ao adicionar farm:', error);
@@ -698,7 +412,6 @@ async function addFarmToDB(name) {
     }
 }
 
-// Adicionar farm pressionando Enter no input
 function initFarmInput() {
     const input = document.getElementById('farm-cadastro-input');
     if (!input) return;
@@ -732,6 +445,7 @@ async function toggleFarm(divId) {
             if (item) {
                 item.completed = newCompleted;
                 localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
+                farms = farmItems;
             }
         } else {
             const existing = await dbGetAll(db, 'farms');
@@ -740,10 +454,12 @@ async function toggleFarm(divId) {
                 match.completed = newCompleted;
                 await dbAdd(db, 'farms', match);
             }
+            const updated = await dbGetAll(db, 'farms');
+            farms = updated;
             db.close();
         }
 
-        loadFarms();
+        renderFarms(farms);
     } catch (error) {
         console.error('Erro ao alternar farm:', error);
     }
@@ -759,7 +475,6 @@ function abrirDetalhesFarm(divId) {
 
     if (!farm) return;
 
-    // Criar modal
     const modal = document.createElement('div');
     modal.className = 'farm-detalhes-modal';
     modal.innerHTML = `
@@ -806,13 +521,12 @@ function abrirDetalhesFarm(divId) {
     modal.id = 'farm-detalhes-modal';
     document.body.appendChild(modal);
 
-    // Fechar ao clicar fora do modal
     modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-            fecharDetalhesFarm();
-        }
+        if (e.target === modal) fecharDetalhesFarm();
     });
 }
+
+let detalhesFarmDivIdAtual = '';
 
 function selecionarDificuldade(btn, dificuldade) {
     const botoes = btn.parentElement.querySelectorAll('.dificuldade-btn');
@@ -823,9 +537,8 @@ function selecionarDificuldade(btn, dificuldade) {
 
 function fecharDetalhesFarm() {
     const modal = document.getElementById('farm-detalhes-modal');
-    if (modal) {
-        modal.remove();
-    }
+    if (modal) modal.remove();
+    detalhesFarmDivIdAtual = '';
 }
 
 async function salvarDetalhesFarm(divId) {
@@ -853,6 +566,7 @@ async function salvarDetalhesFarm(divId) {
                 item.descricao = descricao;
                 item.dificuldade = dificuldade;
                 localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
+                farms = farmItems;
             }
         } else {
             const existing = await dbGetAll(db, 'farms');
@@ -863,10 +577,12 @@ async function salvarDetalhesFarm(divId) {
                 match.dificuldade = dificuldade;
                 await dbAdd(db, 'farms', match);
             }
+            const updated = await dbGetAll(db, 'farms');
+            farms = updated;
             db.close();
         }
 
-        loadFarms();
+        renderFarms(farms);
         fecharDetalhesFarm();
         showToast('Detalhes salvos com sucesso', 'success');
     } catch (error) {
@@ -889,12 +605,15 @@ async function removeFarmField(divId) {
             let farmItems = stored ? JSON.parse(stored) : [];
             farmItems = farmItems.filter(f => f.tempId !== divId);
             localStorage.setItem('gamesinfo_farms', JSON.stringify(farmItems));
+            farms = farmItems;
         } else {
             const existing = await dbGetAll(db, 'farms');
             const match = existing.find(f => f.tempId === divId);
             if (match) {
                 await dbDelete(db, 'farms', match.id);
             }
+            const updated = await dbGetAll(db, 'farms');
+            farms = updated;
             db.close();
         }
         div.remove();
@@ -902,6 +621,139 @@ async function removeFarmField(divId) {
         console.error('Erro ao remover farm:', error);
     }
 }
+
+// --- PESQUISA DE JOGOS ---
+function performPageSearch(q) {
+    const container = document.getElementById('searchResults');
+    if (!container) return;
+
+    const catalog = [
+        'Minecraft', 'Stardew Valley', 'Terraria', 'Hollow Knight',
+        'The Witcher 3: Wild Hunt', 'Elden Ring', 'Celeste', 'Hades',
+        'Portal 2', 'Red Dead Redemption 2', 'God of War', 'Cyberpunk 2077'
+    ];
+
+    const found = q
+        ? catalog.filter(n => n.toLowerCase().includes(q.toLowerCase()) && !data.games.some(g => g.name.toLowerCase() === n.toLowerCase())).slice(0, 6)
+        : [];
+
+    container.innerHTML = found.map(n =>
+        `<div class="result"><div><strong>${escapeHtml(n)}</strong><small>Sugestão de jogo</small></div><button class="btn btn-secondary" data-add-title="${escapeHtml(n)}">Adicionar</button></div>`
+    ).join('') + (q
+        ? `<div class="result"><div><strong>Adicionar “${escapeHtml(q)}”</strong><small>Registrar título personalizado</small></div><button class="btn btn-primary" data-add-title="${escapeHtml(q)}">＋ Adicionar</button></div>`
+        : '');
+}
+
+// --- DADOS E PERSISTÊNCIA ---
+const KEY = 'gamesinfo-minimal-v1';
+let data = { games: [], worlds: [], farms: [], theme: 'black' };
+
+try {
+    data = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+} catch { data = { ...defaults }; }
+
+const defaults = { games: [], worlds: [], farms: [], theme: 'black' };
+
+function saveData() {
+    localStorage.setItem(KEY, JSON.stringify(data));
+}
+
+function applyTheme() {
+    document.body.classList.remove('light', 'brown');
+    if (data.theme !== 'black') document.body.classList.add(data.theme);
+    document.querySelectorAll('[data-theme]').forEach(b => {
+        b.classList.toggle('selected', b.dataset.theme === data.theme);
+    });
+}
+
+// --- EVENTOS GLOBAIS ---
+document.addEventListener('click', (e) => {
+    const add = e.target.closest('[data-add-title]');
+    if (add) {
+        addGame(add.dataset.addTitle);
+        document.getElementById('globalSearch').value = '';
+        document.getElementById('pageSearch').value = '';
+        document.getElementById('searchResults').innerHTML = '';
+    }
+
+    const remove = e.target.closest('[data-remove-game]');
+    if (remove) {
+        data.games = data.games.filter(g => String(g.id) !== remove.dataset.removeGame);
+        saveData();
+        renderLibrary();
+        renderHome();
+        showToast('Jogo removido.');
+    }
+
+    const progress = e.target.closest('[data-game-id]');
+    if (progress) {
+        const g = data.games.find(x => String(x.id) === progress.dataset.gameId);
+        if (g) {
+            const val = prompt('Novo progresso (0 a 100):', g.progress);
+            if (val !== null && val.trim() !== '' && Number.isFinite(Number(val))) {
+                g.progress = Math.max(0, Math.min(100, Math.round(Number(val))));
+                saveData();
+                renderLibrary();
+                renderHome();
+                showToast('Progresso atualizado.');
+            }
+        }
+    }
+
+    const rw = e.target.closest('[data-remove-world]');
+    if (rw) {
+        data.worlds.splice(Number(rw.dataset.removeWorld), 1);
+        saveData();
+        renderWorlds();
+        renderHome();
+    }
+
+    const rf = e.target.closest('[data-remove-farm]');
+    if (rf) {
+        data.farms.splice(Number(rf.dataset.removeFarm), 1);
+        saveData();
+        renderFarms(farms);
+        showToast('Farm excluída.');
+    }
+});
+
+document.querySelectorAll('[data-theme]').forEach(b => {
+    b.addEventListener('click', () => {
+        data.theme = b.dataset.theme;
+        saveData();
+        applyTheme();
+    });
+});
+
+document.getElementById('exportData').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'gamesinfo-backup.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Backup preparado.');
+});
+
+document.getElementById('clearData').addEventListener('click', () => {
+    if (confirm('Tem certeza de que deseja apagar jogos, mundos e farms salvos neste navegador?')) {
+        data = { ...defaults };
+        saveData();
+        applyTheme();
+        renderHome();
+        renderLibrary();
+        renderWorlds();
+        showToast('Dados locais apagados.');
+    }
+});
+
+// Inicializa aplicacao
+document.addEventListener('DOMContentLoaded', () => {
+    applyTheme();
+    renderHome();
+    renderLibrary();
+    renderWorlds();
+});
 
 // Exporta funcoes globais
 window.initMain = initMain;
@@ -931,3 +783,9 @@ window.abrirDetalhesFarm = abrirDetalhesFarm;
 window.fecharDetalhesFarm = fecharDetalhesFarm;
 window.salvarDetalhesFarm = salvarDetalhesFarm;
 window.selecionarDificuldade = selecionarDificuldade;
+window.showView = showView;
+window.renderHome = renderHome;
+window.renderLibrary = renderLibrary;
+window.renderWorlds = renderWorlds;
+window.renderFarms = renderFarms;
+window.saveData = saveData;
